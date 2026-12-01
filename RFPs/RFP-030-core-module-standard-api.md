@@ -360,6 +360,39 @@ An application cannot tell a user whether to check their internet connection,
 open a module's settings to finish setting it up, or wait, and Basecamp shows no
 more of a module's health than whether it is loaded.
 
+**Every app caters for its dependencies, and for theirs.** With no common way to
+learn a module's health or set its common values, each UI module developer
+handles every core module their app depends on, and every module those depend
+on, themselves. The same connectivity indicator is rebuilt app by app: the
+delivery demo colours delivery's connection status green, yellow, or red
+([`logos-delivery-demo` `src/qml/Main.qml:516-526`](https://github.com/logos-co/logos-delivery-demo/blob/d4aa7c4a2aeda074310df07454ac25c8555fa716/src/qml/Main.qml#L516-L526)),
+the storage app colours its peers and reachability
+([`logos-storage-ui` `src/qml/NodeWidget.qml:36-46`](https://github.com/logos-co/logos-storage-ui/blob/c6fc695ce5ce320bb32c643cf5915ce85465182d/src/qml/NodeWidget.qml#L36-L46),
+[`src/qml/PeersWidget.qml:82-87`](https://github.com/logos-co/logos-storage-ui/blob/c6fc695ce5ce320bb32c643cf5915ce85465182d/src/qml/PeersWidget.qml#L82-L87)),
+the chat app turns delivery's state into labels of its own
+([`logos-chat-ui` `src/ChatBackend.cpp:773-796`](https://github.com/logos-co/logos-chat-ui/blob/b3d5ed348d427d001bdda376d25c556fa7f9d6c5/src/ChatBackend.cpp#L773-L796)),
+and Basecamp mirrors a storage state reported through the package downloader
+([`logos-basecamp` `app/PackageCoordinator.h:104-109`](https://github.com/logos-co/logos-basecamp/blob/db08a865b689f305f9c1814daa3b3b690acf780a/app/PackageCoordinator.h#L104-L109)).
+Settings every node shares are asked for again in each app: the storage app
+proposes its own listening port
+([`logos-storage-ui` `src/StorageBackend.h:19-26`](https://github.com/logos-co/logos-storage-ui/blob/c6fc695ce5ce320bb32c643cf5915ce85465182d/src/StorageBackend.h#L19-L26)),
+the Blockchain app asks for its node's two ports at onboarding
+([`logos-blockchain-ui` `src/qml/views/OnboardingNetworkStep.qml:31`](https://github.com/logos-blockchain/logos-blockchain-ui/blob/2e79265609370e6ce04440b3ab744ed9144294d1/src/qml/views/OnboardingNetworkStep.qml#L31)),
+and the delivery demo picks ports so two of its instances do not collide
+([`logos-delivery-demo` `src/DeliveryDemoBackend.cpp:312-317`](https://github.com/logos-co/logos-delivery-demo/blob/d4aa7c4a2aeda074310df07454ac25c8555fa716/src/DeliveryDemoBackend.cpp#L312-L317)),
+so a user forwarding ports on their router has to find each one in a different
+app. A dependency of a dependency is worse: an app on delivery must also follow
+RLN, which delivery depends on, as the delivery demo does by tracking RLN
+membership changes itself
+([`src/qml/Main.qml:175-190`](https://github.com/logos-co/logos-delivery-demo/blob/d4aa7c4a2aeda074310df07454ac25c8555fa716/src/qml/Main.qml#L175-L190)),
+or leave its users unable to send with no explanation, as the chat app does,
+having no RLN view at all. RLN needs a membership acquired and funded before
+anything works, which no app developer building on delivery should have to guide
+a user through. An app developer cannot reasonably be asked to handle the health
+and configuration of every module beneath their own; the standard makes it the
+host's job, done once, for every module
+([Presenting health and managing modules](#presenting-health-and-managing-modules)).
+
 **Configuration is fixed once the service starts.** A running module's
 configuration cannot be changed without unloading it or recreating its node,
 except for the storage module's log level; the delivery module cannot be
@@ -523,7 +556,10 @@ or Basecamp, rather than in each module
 > what the standard status and management functions are for.
 
 The standard status exists so that `logosctl` and Basecamp can show the health
-of every core module in one place, without knowing any of them in advance:
+of every core module in one place, without knowing any of them in advance, and
+so that an app developer no longer has to
+([Why This Matters](#-why-this-matters)): an app shows its own state and, for
+the core modules beneath it, at most a pointer to the host's view of them.
 
 - `logosctl` gains a command that lists every core module the daemon runs with
   its state, health, and issues, and can follow their changes. Including the
