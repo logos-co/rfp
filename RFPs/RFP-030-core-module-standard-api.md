@@ -228,7 +228,10 @@ the Logos Blockchain app on a laptop to manage the Logos Blockchain node on
 their Raspberry Pi. The draft specification allows for both: it starts and stops
 a remote module only through an authorised lifecycle operation on the remote
 runtime, and takes configuration operations only at the runtime that owns the
-module, never forwarded through a local facade.
+module, never forwarded through a local facade. What a consumer can always do is
+ask: a LEZ wallet that needs a channel its LEZ node does not follow asks the
+node, remote or not, to follow it, and the node's operator approves or declines
+the request, usually in the node's own management view rather than the wallet's.
 
 **Basis:** the draft specification
 ([`spec-module-runtime.md:561-569`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-runtime.md#L561-L569),
@@ -238,7 +241,7 @@ name
 ([`docs/api.md:164-182`](https://github.com/logos-co/logos-peering/blob/e7e6f300e38ccf870f3c2d5cdcab24ca08bc6016/docs/api.md#L164-L182)).
 **Rests on it:** consumers that never start or configure their providers
 ([#35](#f-35)), the expected-network check ([#36](#f-36)), and managing a remote
-module ([pm-2](#pm-2), [pm-7](#pm-7)).
+module ([pm-2](#pm-2), [pm-7](#pm-7)), and network requests ([#15](#f-15)).
 
 ### Who uses it, and how it is deployed
 
@@ -476,11 +479,14 @@ If the user holds no RLN membership, delivery reports RLN ready and sends fail
    node does not follow the zone, because the user's LEZ node runs on a
    Raspberry Pi with other zones configured, the answer is `addable`, and RLN
    reports `dependency_network_not_added`, class `dependency`, action `manage`,
-   naming the LEZ node module, the network, and the zone; the operator opens the
-   LEZ node's management view, which adds the zone with `add_network` in one
-   step. Had the node read another Logos Blockchain network, the answer would be
-   `switch_required` and the issue `dependency_other_network`. RLN does not try
-   to configure the LEZ node.
+   naming the LEZ node module, the network, and the zone. RLN asks the node for
+   the zone with `request_network`, which changes nothing on the node: the node
+   reports a `network_requested` issue, which Basecamp shows for the node, local
+   or remote, and its operator opens the LEZ node's management view, not the RLN
+   or chat one, and approves it with `add_network` or declines it. Had the node
+   read another Logos Blockchain network, the answer would be `switch_required`
+   and the issue `dependency_other_network`. RLN does not try to configure the
+   LEZ node.
 3. If the user holds no membership, RLN reports a `setup` issue with the topic
    `membership`, so the management view the user opens for RLN goes straight to
    it. Delivery reports a `dependency` issue naming RLN, and its sends fail with
@@ -675,6 +681,15 @@ rather than trusting what the consumer asserts. Adding a network is an
 administrative function of its own, which a LEZ node maps onto following a zone
 and `eth_rpc_module` onto asking its operator for the chain's settings.
 
+A consumer does not add a network to its provider, but it may ask for one. A LEZ
+wallet that needs a channel the LEZ node does not follow, or RLN a registry's
+zone, calls `request_network`, a user function that changes nothing: the
+provider records the request and reports it as an issue of its own, so that its
+operator sees it wherever the provider's health is shown, local or remote, and
+approves it with `add_network` or declines it, in the provider's management view
+rather than the consumer's. This is the confirm-or-deny step a provider on
+another device needs, where the consumer cannot reach its configuration at all.
+
 ### Starting on load
 
 Under the standard a core module starts its service when it is loaded, with the
@@ -759,17 +774,18 @@ Every function belongs to one of three categories, each its own interface
 contract, so a deployer grants a category as a whole or any single function in
 it ([#39](#f-39)):
 
-- **User** (`core_status`): the status, its change event, and the network check.
-  Every application and consumer module needs it, and it discloses nothing a
-  user of the service should not see: counts rather than peer addresses, and no
-  external address.
+- **User** (`core_status`): the status, its change event, the network check, and
+  the network request. Every application and consumer module needs it; it
+  discloses nothing a user of the service should not see, counts rather than
+  peer addresses and no external address, and changes nothing: a network request
+  waits for the operator.
 - **Operations** (`core_operations`): the peer list, which holds other
   operators' addresses, and the configuration schema and value, which hold this
   device's. They change nothing, and a deployer grants them to its monitoring
   and settings views.
 - **Administrative** (`core_admin`): changing the configuration, adding a
-  network, restarting the service, and resetting its data. They are for the
-  device's operator alone.
+  network or declining a request for one, restarting the service, and resetting
+  its data. They are for the device's operator alone.
 
 This is the split [RFP-027](./RFP-027-lez-node-api.md) makes for the LEZ node,
 and that `logos-peering` makes for its own management methods, read-only for a
@@ -927,6 +943,8 @@ core.issue = {
     ? locator: tstr .size (1..128),
     ; present when `class` is "dependency"
     ? dependency: core.module_name,
+    ; the consumer that asked, for `network_requested` (#15)
+    ? requester: core.module_name,
 }
 
 ; -- networks --
@@ -1130,20 +1148,21 @@ networks it serves, and what it depends on.
     apply to its service, with these codes, classes, and actions, so that the
     same condition reads the same in every module:
 
-    | Code                             | Class           | Action               | Condition                                                                                |
-    | -------------------------------- | --------------- | -------------------- | ---------------------------------------------------------------------------------------- |
-    | `service_disabled`               | `configuration` | `manage`             | `enabled` is false ([#27](#f-27))                                                        |
-    | `no_peers`                       | `network`       | `check_connectivity` | the node has no peer on the network it serves                                            |
-    | `few_peers`                      | `network`       | `check_connectivity` | the node has fewer peers than it needs to work fully, a threshold the module documents   |
-    | `not_reachable`                  | `network`       | `manage`             | other nodes cannot open a connection to this one ([#9](#f-9))                            |
-    | `port_unavailable`               | `configuration` | `manage`             | a configured port could not be bound                                                     |
-    | `syncing`                        | `network`       | `wait`               | the service is catching up with its chain ([#10](#f-10))                                 |
-    | `sync_stalled`                   | `internal`      | `report`             | the service has stopped making progress on its chain                                     |
-    | `dependency_unavailable`         | `dependency`    | `manage`             | a required dependency is not loaded, not running, or unhealthy                           |
-    | `dependency_network_not_added`   | `dependency`    | `manage`             | a dependency could serve a network needed alongside its own, and does not ([#36](#f-36)) |
-    | `dependency_other_network`       | `dependency`    | `manage`             | a dependency could serve a network needed only by switching from its own ([#36](#f-36))  |
-    | `dependency_unsupported_network` | `dependency`    | `report`             | a dependency never serves a network needed ([#36](#f-36))                                |
-    | `dependency_network_unknown`     | `dependency`    | `wait`               | a dependency cannot yet tell whether it serves a network needed ([#36](#f-36))           |
+    | Code                             | Class           | Action               | Condition                                                                                      |
+    | -------------------------------- | --------------- | -------------------- | ---------------------------------------------------------------------------------------------- |
+    | `service_disabled`               | `configuration` | `manage`             | `enabled` is false ([#27](#f-27))                                                              |
+    | `no_peers`                       | `network`       | `check_connectivity` | the node has no peer on the network it serves                                                  |
+    | `few_peers`                      | `network`       | `check_connectivity` | the node has fewer peers than it needs to work fully, a threshold the module documents         |
+    | `not_reachable`                  | `network`       | `manage`             | other nodes cannot open a connection to this one ([#9](#f-9))                                  |
+    | `port_unavailable`               | `configuration` | `manage`             | a configured port could not be bound                                                           |
+    | `syncing`                        | `network`       | `wait`               | the service is catching up with its chain ([#10](#f-10))                                       |
+    | `sync_stalled`                   | `internal`      | `report`             | the service has stopped making progress on its chain                                           |
+    | `dependency_unavailable`         | `dependency`    | `manage`             | a required dependency is not loaded, not running, or unhealthy                                 |
+    | `dependency_network_not_added`   | `dependency`    | `manage`             | a dependency could serve a network needed alongside its own, and does not ([#36](#f-36))       |
+    | `dependency_other_network`       | `dependency`    | `manage`             | a dependency could serve a network needed only by switching from its own ([#36](#f-36))        |
+    | `dependency_unsupported_network` | `dependency`    | `report`             | a dependency never serves a network needed ([#36](#f-36))                                      |
+    | `dependency_network_unknown`     | `dependency`    | `wait`               | a dependency cannot yet tell whether it serves a network needed ([#36](#f-36))                 |
+    | `network_requested`              | `configuration` | `manage`             | a consumer asked the service to add a network ([#15](#f-15)), with its manage topic `networks` |
 
     Whether `syncing` and `few_peers` are blocking is the module's to document.
 
@@ -1251,6 +1270,38 @@ core_admin.add_network_response = {
 
 Adds a network to those the service serves, alongside them.
 
+```cddl
+core_status.request_network_request = {
+    network: core.network_id,
+    ? locator: tstr .size (1..128),
+}
+
+core_status.request_network_response = {
+    result: "already_served" /
+        "requested" /
+        "declined" /
+        "unsupported",
+} / {
+    error: core.error,
+}
+```
+
+Asks the provider's operator to add a network, changing nothing until they do.
+
+```cddl
+core_admin.decline_network_request = {
+    network: core.network_id,
+}
+
+core_admin.decline_network_response = {
+    result: "declined" / "not_requested",
+} / {
+    error: core.error,
+}
+```
+
+Declines a network request, removing its issue.
+
 12. <a id="f-12"></a>The status MUST list every network the service serves, each
     with its global identifier, the Logos network name it was configured from
     where it has one, the network it runs on where it runs on one, such as a LEZ
@@ -1315,7 +1366,17 @@ Adds a network to those the service serves, alongside them.
     ([#29](#f-29)). A network added MUST be part of the configuration in force,
     and survive a restart. A LEZ node that follows several zones, as the current
     draft of [RFP-027](./RFP-027-lez-node-api.md) proposes, maps it onto
-    following a zone.
+    following a zone. `request_network` MUST change nothing the service serves:
+    for a network in a range the module serves, it MUST record the request,
+    answer `requested`, and report a `network_requested` issue naming the
+    network, its locator, and the module that asked, until the operator adds the
+    network, or switches to it with `set_service_config`, which removes the
+    issue, or declines it with `decline_network`. It MUST answer
+    `already_served` for a network it serves, `unsupported` for one in no range,
+    and `declined` for one its operator declined, until the operator adds it or
+    resets the service's data. The module MUST keep one request per network, and
+    at most a number of requests its documentation states, refusing others with
+    an error of its own.
 
 ##### Peers
 
@@ -1645,23 +1706,28 @@ runs in the same runtime or in a paired one
     the calls of `chat_ui`, `storage_ui`, `blockchain_ui`, and `lez_explorer_ui`
     that start the module they display. An application MAY change a module's
     configuration through `core_admin`, when a deployer grants it, as an
-    operator's view does.
+    operator's view does, local or remote. A module MAY ask its provider for a
+    network with `request_network` ([#15](#f-15)), which changes nothing until
+    the provider's operator adds it.
 36. <a id="f-36"></a>A module that depends on a core module serving a network
     MUST check, with `check_network`, that the provider serves each network it
     needs of it, when it first reaches the provider and whenever the provider's
     status reports a change of networks, and MUST list each network and its
     result in the dependency ([#3](#f-3)). A result other than `served` MUST be
     reported as the issue [#7](#f-7) gives it, naming the provider, the network,
-    and its locator, so that a management view of the provider can add it; one
-    that leaves the consumer unable to do its work keeps its health from being
-    `ok`. A module MUST ship the network identifiers it expects of each provider
-    for each Logos network it supports. A module that chooses its networks per
+    and its locator, so that a management view of the provider can add it; for
+    `addable` or `switch_required`, the module MAY also ask the provider for the
+    network with `request_network` ([#15](#f-15)), so that the provider's
+    operator sees the request among the provider's own issues; one that leaves
+    the consumer unable to do its work keeps its health from being `ok`. A
+    module MUST ship the network identifiers it expects of each provider for
+    each Logos network it supports. A module that chooses its networks per
     operation, as a cross-chain module chooses the chains of a swap, MAY check
     when the operation needs the network, and MUST report issues only for the
     networks it currently needs. A module MUST NOT add, switch, or otherwise
-    reconfigure its provider's networks itself ([#35](#f-35)). Today
-    `chat_module` cannot tell which network a delivery node it did not create is
-    on
+    reconfigure its provider's networks itself ([#35](#f-35)); it only checks
+    and asks. Today `chat_module` cannot tell which network a delivery node it
+    did not create is on
     ([`logos-chat-module` `rust-lib/chat_module.lidl:86-92`](https://github.com/logos-co/logos-chat-module/blob/1e47ddce843b5ff387c4c441d432803ba34c5f20/rust-lib/chat_module.lidl#L86-L92)),
     and `rln_lez_module`'s refusal to re-point a wallet at another network is
     the only such check in the messaging stack.
@@ -1696,13 +1762,13 @@ Where today's Logos Core falls short of that, the requirement says so.
 
 39. <a id="f-39"></a>Every function of the standard MUST belong to the category
     of its contract ([Function categories](#function-categories)): the user
-    category holds `service_status`, `service_status_changed`, and
-    `check_network`; the operations category `service_peers`,
+    category holds `service_status`, `service_status_changed`, `check_network`,
+    and `request_network`; the operations category `service_peers`,
     `service_config_schema`, `service_config`, and `service_config_changed`; and
     the administrative category `set_service_config`, `add_network`,
-    `restart_service`, and `reset_service_data`. The three contracts are
-    separate so that a deployer grants each as a whole, as the specification
-    requires of a separately visible subset of a contract
+    `decline_network`, `restart_service`, and `reset_service_data`. The three
+    contracts are separate so that a deployer grants each as a whole, as the
+    specification requires of a separately visible subset of a contract
     ([`spec-module-capability-authority.md:271`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-capability-authority.md#L271)).
 40. <a id="f-40"></a>An operations or administrative function MUST be reachable
     only by a consumer a grant admits to it, as the Logos Core runtime enforces.
@@ -1791,10 +1857,11 @@ Where today's Logos Core falls short of that, the requirement says so.
    status answers in every state; health follows the issues; a status change
    emits its event; `check_network` answers each result that applies to the
    module and declares its ranges; `add_network` adds a network in range and
-   refuses one out of it; a live and a restart field are applied as [#30](#f-30)
-   requires; a stale revision and an invalid value are refused and change
-   nothing; the configuration survives a reload; and `enabled` false disables
-   the service.
+   refuses one out of it; `request_network` changes nothing, raises its issue,
+   and is cleared by adding or declining; a live and a restart field are applied
+   as [#30](#f-30) requires; a stale revision and an invalid value are refused
+   and change nothing; the configuration survives a reload; and `enabled` false
+   disables the service.
 3. <a id="sup-3"></a>Each module's tests MUST cover every issue it can report,
    and a consumer module's tests MUST cover its provider missing, unhealthy, on
    a network it could add, on one it could only switch to, and on one it never
