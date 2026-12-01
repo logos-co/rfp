@@ -141,12 +141,14 @@ drives one service through it
 [#5](#f-5)), and restarting and resetting the service ([#33](#f-33),
 [#34](#f-34)).
 
-#### A2. A deployment runs on one Logos network
+#### A2. A deployment runs on at most one Logos network
 
 A Logos Core deployment, a Basecamp installation or a `logosctl` daemon, runs on
-one Logos network, such as the Logos testnet: one delivery network, one storage
-network, and one Logos Blockchain network. A LEZ node on that network may follow
-several zones of it.
+one Logos network at most, such as the Logos testnet: one delivery network, one
+storage network, and one Logos Blockchain network. A LEZ node on that network
+may follow several zones of it. A deployment may run on no Logos network at all,
+such as one that only runs a Bitcoin wallet; networks outside Logos, such as
+Bitcoin or Ethereum, are not bound by this assumption.
 
 **Basis:** the delivery and storage modules already name their networks
 `logos.test` and `logos.dev` alike, and Basecamp loads one instance of each
@@ -1464,9 +1466,10 @@ There is no function to call: starting is what the module does on load.
     registries `delivery_module` passes it; only the storage module starts from
     its own defaults, and only once a caller calls it
     ([Appendix, section 2.2](../appendix/core-module-patterns.md#22-starting-with-no-configuration)).
-24. <a id="f-24"></a>The default configuration MUST run the service on the
-    default Logos network, which the documentation of the standard names and
-    which MUST be the same for every core module.
+24. <a id="f-24"></a>The default configuration of a module that runs on a Logos
+    network MUST run the service on the default Logos network, which the
+    documentation of the standard names and which MUST be the same for every
+    core module.
 25. <a id="f-25"></a>The module MUST keep its data under the per-instance
     directory Logos Core gives it
     ([`logos-liblogos` `docs/spec.md:175-184`](https://github.com/logos-co/logos-liblogos/blob/af19e519c9b579a1dab86e8dc3960925fc28b526/docs/spec.md#L175-L184)),
