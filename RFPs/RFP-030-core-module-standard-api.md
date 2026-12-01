@@ -160,19 +160,30 @@ and [7.4](../appendix/core-module-patterns.md#74-peering-and-remote-modules)).
 invalidated:** modules serve several Logos networks at once, and every network
 setting becomes a list.
 
-#### A3. Logos Core will own module lifecycle and configuration
+#### A3. Logos Core will own module lifecycle and hold module configuration
 
 Logos Core will start the modules a deployment declares and restart them on
-failure through its orchestration module, and will own each module instance's
-configuration, delivering it at initialisation and applying a change to a
-running module through a hook the module implements, as its draft specification
-describes. The standard defines what a core module does within that model, and
-what the model leaves to each module: application health, the configuration
-fields core modules share, and the network a module serves.
+failure through its orchestration module, as its draft specification describes.
+Under the same draft, it will also hold each module instance's configuration: it
+keeps the value, checked against a schema the module declares, and delivers it
+to the module at initialisation. A change is staged, then applied on an explicit
+request: to the running module through a hook, when the module declares live
+reconfiguration and implements that hook, and otherwise at the module's next
+start, which a configuration change never triggers. Holding the configuration is
+not deciding it: the value comes from the module's package default or from an
+authorised update, which under this standard is made by the module's management
+view, holding the administrative grant. Why the draft has the runtime hold it is
+an [open question](#open-config-intent). The standard defines what a core module
+does within that model, and what the model leaves to each module: application
+health, the configuration fields core modules share, and the network a module
+serves.
 
 **Basis:** the draft specification
 ([`spec-module-runtime.md:171-185`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-runtime.md#L171-L185),
-[`spec-module-configuration.md:183-246`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-configuration.md#L183-L246)),
+[`spec-module-configuration.md:42-59`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-configuration.md#L42-L59),
+[`:130`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-configuration.md#L130),
+[`:216-225`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-configuration.md#L216-L225),
+[`:281-288`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-configuration.md#L281-L288)),
 which leaves application readiness to each module's own contract
 ([`spec-module-runtime.md:601-626`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-runtime.md#L601-L626))
 and defines no configuration field shared across modules
@@ -182,7 +193,7 @@ Neither is implemented today
 **Rests on it:** starting on load ([#22](#f-22) to [#27](#f-27)) and the
 configuration operations ([#28](#f-28) to [#32](#f-32)), whose relation to the
 specification is an open question
-([Configuration belongs to the runtime](#configuration-belongs-to-the-runtime-and-its-shape-to-the-standard)).
+([Configuration is set by the management view, held by the runtime, and shaped by the standard](#configuration-is-set-by-the-management-view-held-by-the-runtime-and-shaped-by-the-standard)).
 
 #### A4. The API is defined in CDDL, as interface contracts
 
@@ -730,15 +741,25 @@ application can show the user what to do. A user who does not want the service
 to run turns it off with the common `enabled` setting; the module stays loaded
 and reports the service as `disabled`.
 
-### Configuration belongs to the runtime, and its shape to the standard
+### Configuration is set by the management view, held by the runtime, and shaped by the standard
 
 The Logos Core draft makes a module's configuration a single value, checked
-against a schema the module declares, owned by the runtime, delivered at
+against a schema the module declares, held by the runtime, delivered at
 initialisation and never as a file path, and changed by staging a new value and
-applying it, live through a hook the module implements or at its next start
-([`spec-module-configuration.md:183-246`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-configuration.md#L183-L246)).
-It defines the operations on it in Runtime Control, each authorised separately,
-and none that a configuration change may use to start, stop, or grant anything
+then applying it on an explicit request: live through a hook, for a module that
+declares live reconfiguration, and otherwise at its next start
+([`spec-module-configuration.md:42-59`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-configuration.md#L42-L59),
+[`:216-225`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-configuration.md#L216-L225),
+[`:281-288`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-configuration.md#L281-L288)).
+The runtime holds the value but does not choose it: it comes from a package
+default, a deployment's provisioning, or an authorised update
+([`:130`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-configuration.md#L130)).
+Under this standard the update is made by the module's management view, which
+the user chooses and which holds the administrative grant
+([Presenting health and managing modules](#presenting-health-and-managing-modules));
+no consumer module and no application the module serves sets it. It defines the
+operations on it in Runtime Control, each authorised separately, and none that a
+configuration change may use to start, stop, or grant anything
 ([`:56-59`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-configuration.md#L56-L59)).
 The standard keeps to that model: a core module's configuration is one value,
 whole rather than patched, with a revision; it carries no credentials and no
@@ -767,6 +788,22 @@ configuration schema binding and implementing the apply hook, or remain as the
 module-level view of them? The Logos Core maintainers are asked to decide; the
 design decision log records the mapping either way (Supportability
 [#7](#sup-7)).
+
+<a id="open-config-intent"></a>**Open question: why the runtime holds
+configuration.** The draft states that the runtime owns each module instance's
+configuration state
+([`spec-module-configuration.md:45`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-configuration.md#L45)),
+but not why. What this standard relies on is narrower: a module starts with its
+configuration without a consumer supplying it, and only its management view
+changes it. Readings of the draft's intent include delivering configuration
+without configuration files; one point where every read and change is
+authorised; keeping the value across restarts and reloads, and refusing to start
+a module without a valid one; and leaving a remote module's configuration with
+its owner. Which of these it intends decides whether a module may keep its
+configuration itself, as every core module does today, once Logos Core
+implements the draft, and bears on where the configuration operations live
+([open question](#open-config-operations)). The Logos Core maintainers are asked
+to state it.
 
 ### Function categories
 
@@ -812,6 +849,9 @@ What this RFP leaves for the core module and Logos Core maintainers to settle:
 - **Where the configuration operations live**
   ([open question](#open-config-operations)): module contract or Runtime
   Control.
+- **Why the runtime holds configuration**
+  ([open question](#open-config-intent)): the intent of the draft, and whether a
+  module may keep its configuration itself once the draft is implemented.
 - **Who starts the service** ([open question](#open-who-starts)): Logos Core
   after loading the module, which is preferred, or the module itself.
 - **Whether presenting health and managing modules belongs here**
@@ -1419,7 +1459,7 @@ Returns the node's own identity and addresses, and each connected peer.
 
 The schema of the module's configuration, the fields core modules share, and the
 value in force
-([Configuration belongs to the runtime](#configuration-belongs-to-the-runtime-and-its-shape-to-the-standard)).
+([Configuration is set by the management view, held by the runtime, and shaped by the standard](#configuration-is-set-by-the-management-view-held-by-the-runtime-and-shaped-by-the-standard)).
 
 - **Logos Core draft**: one configuration value per module instance, checked
   against a CDDL schema the module declares, replaced whole and never patched,
