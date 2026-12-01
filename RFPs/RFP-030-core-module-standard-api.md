@@ -100,11 +100,16 @@ The requirements are drawn from a survey of the core modules as built today,
 recorded in
 [Appendix: Core Module Patterns](../appendix/core-module-patterns.md), and from
 the draft Logos Core specification, whose lifecycle and configuration model the
-standard fits into. The document serves two purposes:
+standard fits into. The document serves several audiences:
 
 - **For application developers**, it sets out how they will learn the state of
   any core module and route a user to fix it, before the modules implement it,
   so they can plan against it and give feedback early.
+- **For the developers of Basecamp and `logosctl`**, it is the one API they
+  consume to give users monitoring information about every core module, local or
+  on a paired remote host: state, health, peers, sync and the issues to act on,
+  shown in the system tray, the Module Inspector and `logosctl` without code
+  specific to each module, along with the way to open the view that manages it.
 - **For anyone building a core module**, it is the contract their module meets
   to be shown, managed, and checked like every other core module.
 - **For the maintainers of the core modules and of Logos Core**, it is the basis
