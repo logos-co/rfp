@@ -132,10 +132,7 @@ and one that is invalidated reopens the requirements that rest on it.
 #### A1. A core module runs one service, and the standard describes that service
 
 Every core module runs one long-lived service inside its Logos Core module
-process, and the standard reports on and configures that service. Where a module
-runs several, such as a LEZ module running both a node and a wallet, the
-standard covers the one other modules depend on, and the module documents what
-the others are.
+process, and the standard reports on and configures that service.
 
 **Basis:** every core module surveyed wraps an in-process library or node and
 drives one service through it
