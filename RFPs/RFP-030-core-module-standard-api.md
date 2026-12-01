@@ -219,10 +219,16 @@ to [#41](#f-41)).
 #### A6. A consumer may reach its provider on another device
 
 A module that depends on another core module may reach it in its own runtime or
-in another runtime on another device, through Logos Core peering. A consumer
-that reaches a remote provider can neither start it nor configure it: the draft
-specification starts and stops a remote module only on its owner's authority,
-and does not forward configuration operations to a remote owner.
+in another runtime on another device, through Logos Core peering. The standard
+assumes that a consumer does not need to start or configure its provider, not
+that it cannot. A remote provider is started and configured by its owner, and a
+consumer module is unlikely to be granted either; but managing a remote module
+stays possible for whomever its owner grants it to, such as an operator using
+the Logos Blockchain app on a laptop to manage the Logos Blockchain node on
+their Raspberry Pi. The draft specification allows for both: it starts and stops
+a remote module only through an authorised lifecycle operation on the remote
+runtime, and takes configuration operations only at the runtime that owns the
+module, never forwarded through a local facade.
 
 **Basis:** the draft specification
 ([`spec-module-runtime.md:561-569`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-runtime.md#L561-L569),
@@ -231,7 +237,8 @@ and `logos-peering`, which imports a module from a paired runtime under a local
 name
 ([`docs/api.md:164-182`](https://github.com/logos-co/logos-peering/blob/e7e6f300e38ccf870f3c2d5cdcab24ca08bc6016/docs/api.md#L164-L182)).
 **Rests on it:** consumers that never start or configure their providers
-([#35](#f-35)), and the expected-network check ([#36](#f-36)).
+([#35](#f-35)), the expected-network check ([#36](#f-36)), and managing a remote
+module ([pm-2](#pm-2), [pm-7](#pm-7)).
 
 ### Who uses it, and how it is deployed
 
@@ -258,10 +265,11 @@ run:
 The standard is the same in each. What changes is who may call the
 administrative functions, which only the device's operator holds, and whether a
 consumer can do anything about a provider it finds unhealthy or on another
-network, which it cannot when the provider is remote. On a separate device the
-consumer has no chance to pass the provider any configuration at all, which is
-why a provider has to run correctly without one and a consumer has to check,
-rather than set, the network the provider serves.
+network, which is unlikely when the provider is remote: its owner decides. A
+consumer on a separate device may never reach the provider's configuration,
+which is why a provider has to run correctly without one and a consumer has to
+check, rather than set, the network the provider serves. The provider's operator
+can still manage it from another device, where its runtime grants it.
 
 **Which modules.** The standard is for every core module, whoever builds it:
 delivery, storage, Logos Blockchain, the LEZ node
@@ -334,9 +342,9 @@ from a real failure
 ([`logos-package-downloader-module` `src/storage_node.cpp:44-72`](https://github.com/logos-co/logos-package-downloader-module/blob/cd3a5049cdad60b15ce189ea4300661b083d639d/src/storage_node.cpp#L44-L72),
 [`logos-storage-ui` `src/StorageBackend.cpp:73-128`](https://github.com/logos-co/logos-storage-ui/blob/c6fc695ce5ce320bb32c643cf5915ce85465182d/src/StorageBackend.cpp#L73-L128)).
 None of this works once the provider runs on another device: a chat app on a
-laptop pointed at a delivery node on a Raspberry Pi can neither start it nor
-tell it which network to join, and today cannot find out which network it joined
-either.
+laptop pointed at a delivery node on a Raspberry Pi is unlikely to be allowed to
+start it or tell it which network to join, and today cannot find out which
+network it joined either.
 
 **Health says ready when it is not.** The delivery module reports RLN as `Ready`
 when the user holds no membership, and messages then fail to send with nothing
