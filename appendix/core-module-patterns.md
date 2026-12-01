@@ -14,65 +14,70 @@ the Logos Core runtime. It also covers the apps and modules that start or
 configure those modules, because who starts a module is part of its present
 contract.
 
-Everything below was read from source on 2026-11-30 at these commits:
+Everything below was read from source on 2026-11-30 at the commits below, the
+head of each repository's default branch that day. The Version column places
+each commit against the repository's release tags: a tag alone means the commit
+is that tag, "+ N" means N commits after it, and "before" means the release was
+tagged on a release branch N commits after the default branch. Permalinks cite
+the commit, so they keep pointing at the code that was read.
 
-| Repository                                        | Commit     | Role                                                |
-| ------------------------------------------------- | ---------- | --------------------------------------------------- |
-| `logos-co/logos-delivery-module`                  | `7e38054`  | `delivery_module` 0.4.0                             |
-| `logos-messaging/logos-delivery`                  | `e5c1cf3`  | Library wrapped by `delivery_module`                |
-| `logos-co/logos-chat-module`                      | `1e47ddc`  | `chat_module` 0.4.0                                 |
-| `logos-messaging/logos-chat`                      | `df43053`  | Chat library (not a module)                         |
-| `logos-co/logos-chat-ui`                          | `b3d5ed3`  | `chat_ui` app (caller)                              |
-| `logos-co/logos-rln-module`                       | `30155f9`  | `rln_module` 0.20.0                                 |
-| `logos-co/logos-rln-lez-module`                   | `a8b9830`  | `rln_lez_module` 6.3.0                              |
-| `logos-co/logos-rln-modules`                      | `d9f8b3d`  | Older RLN monorepo with the membership UI (caller)  |
-| `logos-co/logos-lez-rln`                          | `ef874a4`  | RLN registry program and deployments (not a module) |
-| `logos-co/logos-storage-module`                   | `bded2b2`  | `storage_module`                                    |
-| `logos-storage/logos-storage-nim`                 | `e614fea`  | `libstorage`, wrapped by `storage_module`           |
-| `logos-co/logos-storage-ui`                       | `c6fc695`  | `storage_ui` app (caller)                           |
-| `logos-co/logos-package-downloader-module`        | `cd3a504`  | `package_downloader` module (caller)                |
-| `logos-blockchain/logos-blockchain-module`        | `60a768f`  | `blockchain_module`                                 |
-| `logos-blockchain/logos-blockchain`               | `445493b`  | Node and C bindings locked by `blockchain_module`   |
-| `logos-blockchain/logos-blockchain-ui`            | `2e79265`  | `blockchain_ui` app (caller)                        |
-| `logos-blockchain/logos-execution-zone-module`    | `bffb708`  | `lez_core` module                                   |
-| [LEZ node module repository][t1]                  | `87463b1`  | LEZ node module                                     |
-| `logos-blockchain/logos-execution-zone`           | `290ede4`  | LEZ sequencer, `core_ffi`, network files            |
-| `logos-blockchain/logos-execution-zone`           | `1a003bf`  | LEZ `v0.3.1`, the LEZ node module's pin             |
-| `logos-blockchain/lez-explorer-ui`                | `dbc1c69`  | `lez_explorer_ui` app (caller)                      |
-| `logos-blockchain/logos-execution-zone-wallet-ui` | `c25746c`  | `lez_wallet_ui` app (caller)                        |
-| `logos-blockchain/logos-amm-module`               | `0efc26a`  | `amm_module` (declares `lez_core`)                  |
-| `logos-co/logos-bitcoind-module`                  | `12f359e`  | `bitcoind_module`                                   |
-| `logos-co/logos-bitcoin-node-module`              | `680bda0`  | `bitcoin_node_module`                               |
-| `logos-co/logos-monerod-module`                   | `b921a3f`  | `monerod_module`                                    |
-| `logos-co/logos-monero-node-module`               | `179c0a8`  | `monero_node_module`                                |
-| `logos-co/logos-zebrad-module`                    | `ab43ad3`  | `zebrad_module`                                     |
-| `logos-co/logos-zcash-node-module`                | `0e0d6b7`  | `zcash_node_module`                                 |
-| `logos-co/logos-evm-eth-rpc-module`               | `9590ff3`  | `eth_rpc_module`                                    |
-| `logos-co/logos-evm-wallet-backend-module`        | `25cadae`  | `wallet_backend_module` (EVM)                       |
-| `logos-co/logos-verified-proxy-module`            | `3c4dd15`  | `verified_proxy_module`                             |
-| `logos-co/logos-bitcoind-ui`                      | `b2b036a`  | `bitcoind_ui` app (caller)                          |
-| `logos-co/logos-monerod-ui`                       | `1068ae8`  | `monerod_ui` app (caller)                           |
-| `logos-co/logos-zebrad-ui`                        | `3b4f4e9`  | `zebrad_ui` app (caller)                            |
-| `logos-co/logos-bitcoin-wallet-ui`                | `d73847a`  | Bitcoin wallet UI (caller)                          |
-| `logos-co/logos-monero-wallet-ui`                 | `0bad932`  | Monero wallet UI (caller)                           |
-| `logos-co/logos-zcash-wallet-ui`                  | `908ba4c`  | Zcash wallet UI (caller)                            |
-| `logos-co/logos-bitcoin-wallet-backend`           | `207aca3`  | Bitcoin wallet backend (caller)                     |
-| `logos-co/logos-monero-wallet-backend`            | `587e954`  | Monero wallet backend (caller)                      |
-| `logos-co/logos-zcash-wallet-backend`             | `d49db93`  | Zcash wallet backend (caller)                       |
-| `logos-co/logos-bitcoin-wallet-core-module`       | `e80fa5e`  | Bitcoin wallet core (caller)                        |
-| `logos-co/logos-zcash-wallet-core-module`         | `75d8218`  | Zcash wallet core (caller)                          |
-| `logos-co/logos-eth-rpc-ui`                       | `37338ab`  | `eth_rpc_ui` app (caller)                           |
-| `logos-co/logos-eth-wallet-backend`               | `23b6423`  | EVM wallet backend (caller)                         |
-| `logos-co/logos-verified-proxy-ui`                | `552125d`  | `verified_proxy_ui` app (caller)                    |
-| `logos-co/logos-lips`                             | `6cac8335` | Draft Logos Core specifications                     |
-| `logos-co/logos-liblogos`                         | `af19e51`  | Logos Core runtime library                          |
-| `logos-co/logos-protocol`                         | `9d59f5d`  | Module implementation C interface                   |
-| `logos-co/logos-logoscore-cli`                    | `75ecb73`  | `logosctl` daemon and command line                  |
-| `logos-co/logos-basecamp`                         | `db08a86`  | Basecamp desktop app (caller)                       |
-| `logos-co/logos-peering`                          | `e7e6f30`  | Peering between runtimes                            |
-| `logos-co/logos-module-builder`                   | `c1572d8`  | Module tooling and `metadata.json` schema           |
-| `logos-co/logos-modules-state-module`             | `726c4b7`  | `modules_state` lifecycle registry                  |
-| `logos-co/logos-module`                           | `a6ac9bd`  | Module library (instance directories)               |
+| Repository                                        | Version                                  | Commit     | Role                                                |
+| ------------------------------------------------- | ---------------------------------------- | ---------- | --------------------------------------------------- |
+| `logos-co/logos-delivery-module`                  | `v0.4.0-rc.5`                            | `7e38054`  | `delivery_module` 0.4.0                             |
+| `logos-messaging/logos-delivery`                  | `v0.41.0-rc.0` + 32                      | `e5c1cf3`  | Library wrapped by `delivery_module`                |
+| `logos-co/logos-chat-module`                      | `v0.4.0` + 1                             | `1e47ddc`  | `chat_module` 0.4.0                                 |
+| `logos-messaging/logos-chat`                      | untagged                                 | `df43053`  | Chat library (not a module)                         |
+| `logos-co/logos-chat-ui`                          | `v0.4.0` + 1                             | `b3d5ed3`  | `chat_ui` app (caller)                              |
+| `logos-co/logos-rln-module`                       | untagged                                 | `30155f9`  | `rln_module` 0.20.0                                 |
+| `logos-co/logos-rln-lez-module`                   | untagged                                 | `a8b9830`  | `rln_lez_module` 6.3.0                              |
+| `logos-co/logos-rln-modules`                      | untagged                                 | `d9f8b3d`  | Older RLN monorepo with the membership UI (caller)  |
+| `logos-co/logos-lez-rln`                          | untagged                                 | `ef874a4`  | RLN registry program and deployments (not a module) |
+| `logos-co/logos-storage-module`                   | `v3.1.0`                                 | `bded2b2`  | `storage_module`                                    |
+| `logos-storage/logos-storage-nim`                 | `v0.6.0`                                 | `e614fea`  | `libstorage`, wrapped by `storage_module`           |
+| `logos-co/logos-storage-ui`                       | `v3.1.0` + 1                             | `c6fc695`  | `storage_ui` app (caller)                           |
+| `logos-co/logos-package-downloader-module`        | untagged                                 | `cd3a504`  | `package_downloader` module (caller)                |
+| `logos-blockchain/logos-blockchain-module`        | 1 commit before `0.4.0`                  | `60a768f`  | `blockchain_module`                                 |
+| `logos-blockchain/logos-blockchain`               | `0.4.0`                                  | `445493b`  | Node and C bindings locked by `blockchain_module`   |
+| `logos-blockchain/logos-blockchain-ui`            | `0.4.0`                                  | `2e79265`  | `blockchain_ui` app (caller)                        |
+| `logos-blockchain/logos-execution-zone-module`    | untagged                                 | `bffb708`  | `lez_core` module                                   |
+| [LEZ node module repository][t1]                  | untagged                                 | `87463b1`  | LEZ node module                                     |
+| `logos-blockchain/logos-execution-zone`           | `v0.4.0-rc6` + 23 (latest tag `v0.4.1`)  | `290ede4`  | LEZ sequencer, `core_ffi`, network files            |
+| `logos-blockchain/logos-execution-zone`           | `v0.3.1`                                 | `1a003bf`  | LEZ `v0.3.1`, the LEZ node module's pin             |
+| `logos-blockchain/lez-explorer-ui`                | untagged                                 | `dbc1c69`  | `lez_explorer_ui` app (caller)                      |
+| `logos-blockchain/logos-execution-zone-wallet-ui` | untagged (`v1.2.1` is on another branch) | `c25746c`  | `lez_wallet_ui` app (caller)                        |
+| `logos-blockchain/logos-amm-module`               | untagged                                 | `0efc26a`  | `amm_module` (declares `lez_core`)                  |
+| `logos-co/logos-bitcoind-module`                  | untagged                                 | `12f359e`  | `bitcoind_module`                                   |
+| `logos-co/logos-bitcoin-node-module`              | untagged                                 | `680bda0`  | `bitcoin_node_module`                               |
+| `logos-co/logos-monerod-module`                   | untagged                                 | `b921a3f`  | `monerod_module`                                    |
+| `logos-co/logos-monero-node-module`               | untagged                                 | `179c0a8`  | `monero_node_module`                                |
+| `logos-co/logos-zebrad-module`                    | untagged                                 | `ab43ad3`  | `zebrad_module`                                     |
+| `logos-co/logos-zcash-node-module`                | untagged                                 | `0e0d6b7`  | `zcash_node_module`                                 |
+| `logos-co/logos-evm-eth-rpc-module`               | untagged                                 | `9590ff3`  | `eth_rpc_module`                                    |
+| `logos-co/logos-evm-wallet-backend-module`        | untagged                                 | `25cadae`  | `wallet_backend_module` (EVM)                       |
+| `logos-co/logos-verified-proxy-module`            | untagged                                 | `3c4dd15`  | `verified_proxy_module`                             |
+| `logos-co/logos-bitcoind-ui`                      | untagged                                 | `b2b036a`  | `bitcoind_ui` app (caller)                          |
+| `logos-co/logos-monerod-ui`                       | untagged                                 | `1068ae8`  | `monerod_ui` app (caller)                           |
+| `logos-co/logos-zebrad-ui`                        | untagged                                 | `3b4f4e9`  | `zebrad_ui` app (caller)                            |
+| `logos-co/logos-bitcoin-wallet-ui`                | untagged                                 | `d73847a`  | Bitcoin wallet UI (caller)                          |
+| `logos-co/logos-monero-wallet-ui`                 | untagged                                 | `0bad932`  | Monero wallet UI (caller)                           |
+| `logos-co/logos-zcash-wallet-ui`                  | untagged                                 | `908ba4c`  | Zcash wallet UI (caller)                            |
+| `logos-co/logos-bitcoin-wallet-backend`           | untagged                                 | `207aca3`  | Bitcoin wallet backend (caller)                     |
+| `logos-co/logos-monero-wallet-backend`            | untagged                                 | `587e954`  | Monero wallet backend (caller)                      |
+| `logos-co/logos-zcash-wallet-backend`             | untagged                                 | `d49db93`  | Zcash wallet backend (caller)                       |
+| `logos-co/logos-bitcoin-wallet-core-module`       | untagged                                 | `e80fa5e`  | Bitcoin wallet core (caller)                        |
+| `logos-co/logos-zcash-wallet-core-module`         | untagged                                 | `75d8218`  | Zcash wallet core (caller)                          |
+| `logos-co/logos-eth-rpc-ui`                       | untagged                                 | `37338ab`  | `eth_rpc_ui` app (caller)                           |
+| `logos-co/logos-eth-wallet-backend`               | untagged                                 | `23b6423`  | EVM wallet backend (caller)                         |
+| `logos-co/logos-verified-proxy-ui`                | untagged                                 | `552125d`  | `verified_proxy_ui` app (caller)                    |
+| `logos-co/logos-lips`                             | draft branch, untagged                   | `6cac8335` | Draft Logos Core specifications                     |
+| `logos-co/logos-liblogos`                         | `0.3.1` + 9                              | `af19e51`  | Logos Core runtime library                          |
+| `logos-co/logos-protocol`                         | untagged                                 | `9d59f5d`  | Module implementation C interface                   |
+| `logos-co/logos-logoscore-cli`                    | untagged                                 | `75ecb73`  | `logosctl` daemon and command line                  |
+| `logos-co/logos-basecamp`                         | 8 commits before `0.4.0`                 | `db08a86`  | Basecamp desktop app (caller)                       |
+| `logos-co/logos-peering`                          | untagged                                 | `e7e6f30`  | Peering between runtimes                            |
+| `logos-co/logos-module-builder`                   | `0.3.3` + 13                             | `c1572d8`  | Module tooling and `metadata.json` schema           |
+| `logos-co/logos-modules-state-module`             | untagged                                 | `726c4b7`  | `modules_state` lifecycle registry                  |
+| `logos-co/logos-module`                           | untagged                                 | `a6ac9bd`  | Module library (instance directories)               |
 
 The LEZ node module is built against LEZ `v0.3.1` (`1a003bf`), and its LEZ code
 is cited at that commit because it differs from the default branch. `lez_core`

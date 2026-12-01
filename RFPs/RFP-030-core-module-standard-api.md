@@ -69,6 +69,14 @@ so every application that uses one has to learn it, start it, and guess at what
 its failures mean. The standard API replaces that with one surface, defined
 once, that each core module implements alongside its own API.
 
+The standard is also a contract with anyone who builds a core module, inside or
+outside Logos. A developer whose module implements it gets, without further
+work, what every Logos core module gets: its health in the Basecamp system tray
+and Module Inspector and in `logosctl`, alongside every other module's;
+management through any view a user chooses, including generic ones that read its
+configuration schema; and consumers that can check, locally or across devices,
+that they reach it on the right network.
+
 The standard is defined as three Logos Core interface contracts, one for each of
 the permission categories a deployer grants separately:
 
@@ -78,7 +86,15 @@ the permission categories a deployer grants separately:
 - **Operations**, for an operator's monitoring and settings views: the peer
   list, and the configuration schema and value in force.
 - **Administration**, for the operator alone: changing the configuration of a
-  running module, restarting its service, and resetting its data.
+  running module, adding a network to those it serves, restarting its service,
+  and resetting its data.
+
+Finally, it proposes how `logosctl` and Basecamp use the standard: showing the
+health of every core module, local or on a paired device, in one place, and
+letting a user open any management view that declares it can manage a module.
+That part concerns the hosts rather than the modules, and may be extracted into
+an RFP of its own
+([Presenting health and managing modules](#presenting-health-and-managing-modules)).
 
 The requirements are drawn from a survey of the core modules as built today,
 recorded in
@@ -89,6 +105,8 @@ standard fits into. The document serves two purposes:
 - **For application developers**, it sets out how they will learn the state of
   any core module and route a user to fix it, before the modules implement it,
   so they can plan against it and give feedback early.
+- **For anyone building a core module**, it is the contract their module meets
+  to be shown, managed, and checked like every other core module.
 - **For the maintainers of the core modules and of Logos Core**, it is the basis
   for implementing the standard, and for raising any requirement they consider
   ill-founded or impractical before it is built.
@@ -108,7 +126,7 @@ and one that is invalidated reopens the requirements that rest on it.
 
 #### A1. A core module runs one service, and the standard describes that service
 
-Every module in scope runs one long-lived service inside its Logos Core module
+Every core module runs one long-lived service inside its Logos Core module
 process, and the standard reports on and configures that service. Where a module
 runs several, such as a LEZ module running both a node and a wallet, the
 standard covers the one other modules depend on, and the module documents what
@@ -136,7 +154,7 @@ and [7.4](../appendix/core-module-patterns.md#74-peering-and-remote-modules)).
 **Rests on it:** Logos network names ([#20](#f-20)), the default network
 ([#24](#f-24)), and network identity ([#12](#f-12) to [#15](#f-15)). **If
 invalidated:** modules serve several Logos networks at once, and every network
-setting becomes a list as `follow` is.
+setting becomes a list.
 
 #### A3. Logos Core will own module lifecycle and configuration
 
@@ -241,28 +259,54 @@ consumer has no chance to pass the provider any configuration at all, which is
 why a provider has to run correctly without one and a consumer has to check,
 rather than set, the network the provider serves.
 
-**Modules in scope.** The hard requirements apply to the Logos core modules: the
-delivery module, the storage module, the Logos Blockchain module, the LEZ node
-module ([RFP-027](./RFP-027-lez-node-api.md)), the RLN modules, and the chat
-module. The Bitcoin, Monero, Zcash, and EVM node modules are invited to adopt
-the standard ([Soft Requirements](#soft-requirements)); their shared daemon
-shape is the closest existing precedent for it
+**Which modules.** The standard is for every core module, whoever builds it:
+delivery, storage, Logos Blockchain, the LEZ node
+([RFP-027](./RFP-027-lez-node-api.md)), RLN, and chat, and equally the Bitcoin,
+Monero, Zcash, and EVM modules, whose shared daemon shape is the closest
+existing precedent for it
 ([Appendix, section 2](../appendix/core-module-patterns.md#2-lifecycle-and-start)).
+Implementing it is not a condition for a module to work, and this RFP does not
+make it one. It defines the API and encourages every core module to implement
+it, because a module that does not loses what the standard brings: its health
+shown by Basecamp and `logosctl` alongside every other module's, management
+through any management view a user chooses, and consumers, including cross-chain
+modules such as an atomic swap or a multi-chain wallet, that can check they
+reach the right module and chain without knowing it in advance. The requirements
+below state what a module that implements the standard does.
 
 ## 🔥 Why This Matters
 
-Every core module surveyed waits, once loaded, for a caller to start it, and
-most cannot start without a configuration file or object that only that caller
-knows how to build
-([Appendix, sections 2.1](../appendix/core-module-patterns.md#21-what-a-module-does-when-it-is-loaded)
-and
-[2.2](../appendix/core-module-patterns.md#22-starting-with-no-configuration)).
-So the first application or module to reach a core module starts it, on the
-network it chose, for every caller after it. The chat module starts the delivery
-node, the delivery module starts RLN with the registries of its own preset, and
-RLN tells its LEZ wallet which network to use
+The survey of the core modules as built
+([Appendix: Core Module Patterns](../appendix/core-module-patterns.md)) finds
+the same problems in every stack.
+
+**Nothing starts on its own.** No core module surveyed starts its service when
+Logos Core loads it, except the RLN modules, in part; each waits for a caller
+([Appendix, section 2.1](../appendix/core-module-patterns.md#21-what-a-module-does-when-it-is-loaded)).
+A Basecamp user running a Logos Blockchain node opens the Blockchain app and
+presses Start on every launch
+([logos-basecamp#275](https://github.com/logos-co/logos-basecamp/issues/275)).
+
+**Only storage can start without configuration.** The storage module builds a
+default configuration from what it ships, on the `logos.test` network, under the
+directory Logos Core gives it
+([`logos-storage-module` `src/storage_module_plugin.cpp:694-774`](https://github.com/logos-co/logos-storage-module/blob/bded2b231ca5ad57ddb2dc68e0d085f078f3752b/src/storage_module_plugin.cpp#L694-L774)).
+Every other module needs something only its caller can supply: the delivery
+module a configuration object naming a preset, the Logos Blockchain module the
+path of a YAML file
+([`logos-blockchain-module` `src/logos_blockchain_module.cpp:681-692`](https://github.com/logos-blockchain/logos-blockchain-module/blob/60a768f7f1ba27759a5e9161e7dd30d23b620a40/src/logos_blockchain_module.cpp#L681-L692)),
+the LEZ modules a configuration file path and, for a sequencer, a funding key,
+and the RLN module the epoch and registries the delivery module passes it
+([Appendix, section 2.2](../appendix/core-module-patterns.md#22-starting-with-no-configuration)).
+
+**So the first caller starts the module, on its network, for everyone.** The
+chat app initialises the chat module with the preset `logos.test`; the chat
+module creates and starts the delivery node with it; the delivery module starts
+RLN with the registries of its own copy of that preset; and RLN tells its LEZ
+wallet module which network to use, which maps it to a sequencer URL of its own
 ([Appendix, section 2.3](../appendix/core-module-patterns.md#23-who-starts-and-configures-whom)).
-The chat module's own code records the consequence:
+Four modules each hold a copy of what the Logos testnet is, and each is started
+by the one before it. The chat module's code records the consequence:
 
 > delivery_module's lifecycle should be owned by the host, not the consumer …
 > the first consumer to bootstrap configures the node for every consumer after
@@ -270,33 +314,59 @@ The chat module's own code records the consequence:
 > ready-to-use
 
 ([`logos-chat-module` `rust-lib/src/actions.rs:439-444`](https://github.com/logos-co/logos-chat-module/blob/1e47ddce843b5ff387c4c441d432803ba34c5f20/rust-lib/src/actions.rs#L439-L444)).
-A Basecamp user running a Logos Blockchain node opens the Blockchain app and
-presses Start on every launch
-([logos-basecamp#275](https://github.com/logos-co/logos-basecamp/issues/275)),
-and the storage module and its consumers coordinate who starts it by treating a
-failed `init` as a sign that someone else did
-([Appendix, section 2.3](../appendix/core-module-patterns.md#23-who-starts-and-configures-whom)).
-None of this works once the provider runs on another device: a chat application
-on a laptop pointed at a delivery node on a Raspberry Pi has no way to start it
-or tell it which network to join, and today no way to find out which network it
-joined either.
 
-Every module also reports its health in words of its own, and most reports leave
-out what a user needs to act on
-([Appendix, section 4](../appendix/core-module-patterns.md#4-health-and-status)).
-The chat module's `health()` always returns true. The delivery module reports
-RLN as ready when it holds no membership, so messages fail to send with nothing
-to say why. The Logos Blockchain app reads its node's log file to tell a user
-that the configured peers cannot be reached. Whether other nodes can open a
-connection to a node, which decides whether a port needs forwarding, is reported
-only by the storage module, inside a debug dump; the delivery library detects it
-and only logs it. An application cannot tell a user whether to check their
-internet connection, open a module's settings to finish setting it up, or wait,
-because nothing distinguishes the three.
+**Consumers write code to cater for someone else having started it.** The
+delivery module accepts one `createNode` per process
+([`logos-delivery-module` `src/delivery_module_plugin.cpp:874-881`](https://github.com/logos-co/logos-delivery-module/blob/7e380543e7d491719ca9f2c329290dd7c22eb13e/src/delivery_module_plugin.cpp#L874-L881)),
+so when it refuses, the chat module probes whether a node exists and joins it
+"with the settings it was created with", marking it adopted
+([`logos-chat-module` `rust-lib/src/actions.rs:473-490`](https://github.com/logos-co/logos-chat-module/blob/1e47ddce843b5ff387c4c441d432803ba34c5f20/rust-lib/src/actions.rs#L473-L490)),
+and the chat app then warns "Delivery network unknown"
+([`logos-chat-ui` `src/qml/ChatUi/DeliveryNotice.qml:5-12`](https://github.com/logos-co/logos-chat-ui/blob/b3d5ed348d427d001bdda376d25c556fa7f9d6c5/src/qml/ChatUi/DeliveryNotice.qml#L5-L12)).
+The package downloader and the storage app both call the storage module's `init`
+and `start`, and read a failed `init` as possibly meaning "the context was
+created by another consumer", then ask whether the node is running to tell that
+from a real failure
+([`logos-package-downloader-module` `src/storage_node.cpp:44-72`](https://github.com/logos-co/logos-package-downloader-module/blob/cd3a5049cdad60b15ce189ea4300661b083d639d/src/storage_node.cpp#L44-L72),
+[`logos-storage-ui` `src/StorageBackend.cpp:73-128`](https://github.com/logos-co/logos-storage-ui/blob/c6fc695ce5ce320bb32c643cf5915ce85465182d/src/StorageBackend.cpp#L73-L128)).
+None of this works once the provider runs on another device: a chat app on a
+laptop pointed at a delivery node on a Raspberry Pi can neither start it nor
+tell it which network to join, and today cannot find out which network it joined
+either.
 
-And a running module's configuration cannot be changed without unloading it or
-recreating its node, except for a log level; no two modules name the same
-setting the same way, whether a listening port, port mapping, or the network
+**Health says ready when it is not.** The delivery module reports RLN as `Ready`
+when the user holds no membership, and messages then fail to send with nothing
+to say why
+([`logos-delivery-module` `docs/pages/rln.md:69-73`](https://github.com/logos-co/logos-delivery-module/blob/7e380543e7d491719ca9f2c329290dd7c22eb13e/docs/pages/rln.md#L69-L73)).
+The chat module's `health()` returns true whatever its state
+([`logos-chat-module` `rust-lib/chat_module.lidl:166-169`](https://github.com/logos-co/logos-chat-module/blob/1e47ddce843b5ff387c4c441d432803ba34c5f20/rust-lib/chat_module.lidl#L166-L169)).
+The Logos Blockchain app reads its node's log file to tell a user that the
+configured peers cannot be reached
+([`logos-blockchain-ui` `src/BlockchainBackend.cpp:342-392`](https://github.com/logos-blockchain/logos-blockchain-ui/blob/2e79265609370e6ce04440b3ab744ed9144294d1/src/BlockchainBackend.cpp#L342-L392)).
+Whether other nodes can open a connection to a node, which decides whether a
+port needs forwarding, is reported only by the storage module, inside a debug
+dump; the delivery library detects it and only logs it.
+
+**Every module has its own words.** Delivery reports `Connected` or
+`PartiallyConnected`, chat `online` or `offline`, the Logos Blockchain module
+`Online` or `Bootstrapping`, the LEZ node `CaughtUp` or `Syncing`, and the
+daemon modules `running` or `failed`, and errors arrive as free text, integer
+codes, empty strings, or typed classes
+([Appendix, sections 4.1](../appendix/core-module-patterns.md#41-state-vocabularies)
+and [4.6](../appendix/core-module-patterns.md#46-error-formats)). Only the RLN
+modules say when a user has to act, and only `eth_rpc_module` says what to do
+([Appendix, section 4.5](../appendix/core-module-patterns.md#45-needs-setup-network-or-other-error)).
+An application cannot tell a user whether to check their internet connection,
+open a module's settings to finish setting it up, or wait, and Basecamp shows no
+more of a module's health than whether it is loaded.
+
+**Configuration is fixed once the service starts.** A running module's
+configuration cannot be changed without unloading it or recreating its node,
+except for the storage module's log level; the delivery module cannot be
+reconfigured at all. No two modules name the same setting the same way, whether
+a listening port, port mapping, or the network, and the settings of a network
+often live in an application's metadata or an environment variable rather than
+in the module
 ([Appendix, section 3](../appendix/core-module-patterns.md#3-configuration)).
 
 None of this is new capability. The libraries already compute connection status,
@@ -356,16 +426,20 @@ If the user holds no RLN membership, delivery reports RLN ready and sends fail
    another's lifecycle or configuration.
 2. The LEZ node follows the zones its defaults list for `logos.test`. The RLN
    module's own presets list the registries of `logos.test`; it reaches the LEZ
-   node through its module dependency and calls `check_network` with the zone of
-   each registry. If the node does not follow one, because the user's LEZ node
-   runs on a Raspberry Pi with other zones configured, RLN reports the issue
-   `dependency_network_not_followed`, class `dependency`, action `manage`,
-   pointing at the LEZ node's management intent, where the operator adds the
-   zone. It does not try to configure the LEZ node.
-3. If the user holds no membership, RLN reports a `setup` issue whose management
-   intent opens the membership view. Delivery reports a `dependency` issue
-   naming RLN, and its sends fail with an error carrying the RLN issue code
-   ([#38](#f-38)).
+   node through its module dependency and calls `check_network` with the
+   identifier of each registry's zone and the zone itself as locator. If the
+   node does not follow the zone, because the user's LEZ node runs on a
+   Raspberry Pi with other zones configured, the answer is `addable`, and RLN
+   reports `dependency_network_not_added`, class `dependency`, action `manage`,
+   naming the LEZ node module, the network, and the zone; the operator opens the
+   LEZ node's management view, which adds the zone with `add_network` in one
+   step. Had the node read another Logos Blockchain network, the answer would be
+   `switch_required` and the issue `dependency_other_network`. RLN does not try
+   to configure the LEZ node.
+3. If the user holds no membership, RLN reports a `setup` issue with the topic
+   `membership`, so the management view the user opens for RLN goes straight to
+   it. Delivery reports a `dependency` issue naming RLN, and its sends fail with
+   an error carrying the RLN issue code ([#38](#f-38)).
 4. The chat module checks that the delivery module serves the delivery network
    of `logos.test`, and reports `dependency_other_network` if it does not. The
    chat app reads the chat module's status and, following the `dependency`
@@ -401,9 +475,13 @@ right thing without knowing the module:
 
 The `action` of an issue is what the application asks the user to do: `wait`,
 `check_connectivity`, `manage`, `restart`, or `report`. An issue whose action is
-`manage` names the Logos Core intent that opens a view able to resolve it, as
-the Bitcoin, Monero, and Zcash wallets already hand a user over to the node app
-with an intent such as `bitcoin.node.configure`
+`manage` sends the user to a management view for the module, which the user
+chooses among the views that declare they manage it
+([Presenting health and managing modules](#presenting-health-and-managing-modules));
+the module names no view, only, where it helps, a topic the view opens at, such
+as `membership` or `ports`. The Bitcoin, Monero, and Zcash wallets already hand
+a user over to the node app this way, with an intent such as
+`bitcoin.node.configure`
 ([Appendix, section 2.3](../appendix/core-module-patterns.md#23-who-starts-and-configures-whom)).
 `blocking` says whether the service's main function is unavailable while the
 issue lasts.
@@ -425,6 +503,73 @@ in every module ([#7](#f-7)): no peers, not reachable from outside, syncing, a
 stalled sync, a disabled service, a port in use, and the dependency conditions.
 Everything else is the module's own code, documented with its class and action.
 
+### The status is now; history is the caller's
+
+The status says how the service is now, and its change event says when that
+changes ([#11](#f-11)). The module keeps no record of its past health: no log of
+issues raised and cleared, no uptime history. A caller that wants a history,
+such as a monitor charting a node's peers over a day or an operator asking when
+a node last lost its peers, keeps one from the change events. Because every core
+module reports the same record through the same event, that journal is the same
+code for every module, and belongs in shared infrastructure, such as Logos Core
+or Basecamp, rather than in each module
+([Soft Requirements](#soft-requirements)).
+
+### Presenting health and managing modules
+
+> **This part may not belong in this RFP.** It concerns Basecamp, `logosctl`,
+> and the package catalogue rather than the core modules, and may be extracted
+> into an RFP of its own depending on feedback. It is kept here because it is
+> what the standard status and management functions are for.
+
+The standard status exists so that `logosctl` and Basecamp can show the health
+of every core module in one place, without knowing any of them in advance:
+
+- `logosctl` gains a command that lists every core module the daemon runs with
+  its state, health, and issues, and can follow their changes. Including the
+  modules of paired runtimes lets an operator check, and with the grants, manage
+  a node on another device without logging in to it, which is wanted but less
+  pressing than in Basecamp.
+- Basecamp shows the overall health of the core modules in its system tray, and
+  each module's in its Module Inspector, which today shows only whether a module
+  is loaded
+  ([Appendix, section 7.6](../appendix/core-module-patterns.md#76-basecamp)).
+  How each is drawn, its colour, icon, and the action offered, follows from the
+  values the standard fixes: the health, the state, and each issue's class and
+  action. The module's own words are limited to the short message of each issue,
+  shown as text. Modules of paired runtimes are shown too, marked as remote,
+  since a user whose delivery and LEZ nodes run on a home server wants to see
+  them where they see the rest.
+
+When a module is not set up, or needs managing, the user wants to open a view
+that fixes it. Basecamp therefore offers a **Manage** action on every core
+module in the tray and the inspector, whatever its health: a healthy module can
+be managed too. Any developer can build a view that manages a core module, so
+the module does not name one. Instead:
+
+1. A UI package declares, in its catalogue metadata, the modules it can manage,
+   by name, or that it can manage any module implementing the standard, as a
+   generic settings view built on the configuration schema would.
+2. On Manage, Basecamp opens the user's default view for that module if one is
+   set. Otherwise it invites the user, in a modal, to pick one of the installed
+   views that declare they manage the module, or to look in the catalogue for
+   one to install, and to make the choice the default. The user can reset a
+   default later.
+3. The view opens with the module, whether it is remote, and the topic of the
+   issue the user came from, if any.
+4. The view requests the operations and administrative categories of that module
+   from Logos Core, under its capability authority, and the user approves the
+   grant, once, as for any other permission; for a remote module, the grant is
+   the remote runtime's to give.
+
+The Bitcoin, Monero, and Zcash wallets show the shape of it already: they hand
+the user over to the node app through an intent the node app provides, such as
+`bitcoin.node.configure`
+([Appendix, section 2.3](../appendix/core-module-patterns.md#23-who-starts-and-configures-whom)).
+What the standard adds is that the declaration is made in the catalogue, so a
+view can be found before it is installed, and that the user chooses among
+several.
+
 ### Network identity and Logos networks
 
 A consumer can only check that its provider serves the network it expects if
@@ -432,28 +577,55 @@ both name networks the same way. The standard gives every network a module
 serves a global identifier, in the `namespace:reference` form of
 [CAIP-2](https://standards.chainagnostic.org/CAIPs/caip-2), which
 [RFP-027](./RFP-027-lez-node-api.md) already uses for LEZ chain identifiers and
-which `eth_rpc_module` follows in keying chains by chain identifier. A chain
-with a CAIP-2 profile uses its identifier; a module whose network has none, such
-as delivery, whose network is a cluster, or storage, whose network is a set of
-bootstrap nodes, defines one in the same form, derived from what decides whether
-two of its nodes interoperate. Two modules on the same Logos network therefore
-serve different network identifiers, and a consumer ships, in its own presets,
-the identifier it expects of each provider on each Logos network, as the
-delivery module ships RLN registry identifiers today.
+which `eth_rpc_module` follows in keying chains by chain identifier. The chains
+with a registered CAIP-2 profile use it: Bitcoin `bip122`, EVM chains `eip155`,
+and Monero `monero`. Zcash has none, and takes `zcash` with the same rule as
+Bitcoin and Monero, the first 32 hexadecimal characters of its genesis block
+hash. That gives a cross-chain module, such as an atomic swap or a multi-chain
+wallet, one way to check that it reaches the right chain through whichever
+module serves it. A network with no profile, such as a LEZ zone, the Logos
+Blockchain, a delivery cluster, or a storage network, takes a namespace and a
+reference its maintainers define, derived from what decides whether two of its
+nodes interoperate. Two modules on the same Logos network therefore serve
+different network identifiers, and a consumer ships, in its own presets, the
+identifier it expects of each provider on each Logos network, as the delivery
+module ships RLN registry identifiers today.
 
 The Logos network a module runs on is named the same way in every module:
 `logos.test`, `logos.dev`, and so on, the names delivery and storage already
 share. It is what a deployment chooses once, and what each module maps to its
 own settings.
 
-A module that follows several networks of one parent, as a LEZ node may follow
-several zones on one Logos Blockchain network, reports each with its parent.
-Checking a zone it does not follow then answers `not_followed`, which a consumer
-reports as "the zone is not configured" and an operator fixes by adding it,
-rather than `other_network`, which means the provider is on another network
-altogether. Whether one LEZ node follows several zones is open
-([RFP-027](./RFP-027-lez-node-api.md), Assumption A10); the standard supports
-both.
+When a provider does not serve the network a consumer expects, what the consumer
+needs to know is what an operator can do about it, so that is what the check
+answers:
+
+- **`served`**: the provider serves it.
+- **`addable`**: the provider can serve it alongside the networks it serves,
+  without disturbing the consumers of those: a LEZ node asked for a zone of the
+  Logos Blockchain network it reads, which it starts following, or
+  `eth_rpc_module` asked for an EVM chain it has no RPC provider for, which an
+  operator adds.
+- **`switch_required`**: the provider can serve it only in place of the network
+  it serves, which every other consumer of the provider relies on: a Bitcoin
+  node on mainnet asked for testnet4, a delivery node on `logos.test` asked for
+  `logos.dev`, or a LEZ node asked for a zone of another Logos Blockchain
+  network.
+- **`unsupported`**: the provider never serves it, and the consumer's
+  expectation or its choice of provider is wrong.
+- **`unknown`**: the provider cannot tell yet, as a LEZ node that cannot reach
+  its Logos Blockchain node to learn its chain identifier.
+
+Each provider also declares the ranges of networks it could serve, and whether
+by adding or by switching, so that an application or a cross-chain module sees
+in advance which module could serve a chain, and a management view can offer
+"Add" or "Switch" before anything fails. An identifier that is a hash, as a LEZ
+chain identifier is of its Logos Blockchain chain and zone, cannot be taken
+apart, so a consumer passes along with it the value that names the network to
+its provider, the zone, which the provider uses to recompute the identifier
+rather than trusting what the consumer asserts. Adding a network is an
+administrative function of its own, which a LEZ node maps onto following a zone
+and `eth_rpc_module` onto asking its operator for the chain's settings.
 
 ### Starting on load
 
@@ -467,8 +639,25 @@ module with a package default configuration
 Until Logos Core implements it, the module starts its service when its context
 is ready, as the RLN modules and `verified_proxy_module` already do
 ([Appendix, section 2.1](../appendix/core-module-patterns.md#21-what-a-module-does-when-it-is-loaded)).
-Whether a deployment loads a core module at start-up, before any app needs it,
-is Logos Core's and Basecamp's decision
+
+<a id="open-who-starts"></a>**Open question: does Logos Core start the service,
+or does the module?** Two models meet the requirement that no consumer starts a
+core module ([#22](#f-22)). In the first, Logos Core loads the module and then
+starts its service, through a start and stop the module exposes to the runtime
+alone; the runtime then knows when the service runs, restarts it after a failure
+under its restart policy, and restarts it to apply a configuration that needs
+it, so restart and recovery are managed in one place for every module. In the
+second, the module starts its service itself when loaded, and restarts it itself
+([#30](#f-30), [#33](#f-33)); this works with today's Logos Core but leaves each
+module to implement recovery on its own. The first is preferred, for the
+management it allows, and matches the draft's orchestration module and its
+`recover_module`
+([`spec-module-runtime.md:3629-3673`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-runtime.md#L3629-L3673)).
+The Logos Core maintainers are asked to decide, and whether the second serves
+until the first is implemented. Either way, the requirements on what a module
+does once its service runs are the same. Whether a deployment loads a core
+module at start-up, before any app needs it, is Logos Core's and Basecamp's
+decision
 ([logos-basecamp#275](https://github.com/logos-co/logos-basecamp/issues/275)),
 and outside this RFP.
 
@@ -530,8 +719,9 @@ it ([#39](#f-39)):
   operators' addresses, and the configuration schema and value, which hold this
   device's. They change nothing, and a deployer grants them to its monitoring
   and settings views.
-- **Administrative** (`core_admin`): changing the configuration, restarting the
-  service, and resetting its data. They are for the device's operator alone.
+- **Administrative** (`core_admin`): changing the configuration, adding a
+  network, restarting the service, and resetting its data. They are for the
+  device's operator alone.
 
 This is the split [RFP-027](./RFP-027-lez-node-api.md) makes for the LEZ node,
 and that `logos-peering` makes for its own management methods, read-only for a
@@ -544,10 +734,12 @@ remote caller and read-write for the local operator
 leaves how a module is started and configured open, pending the pattern Logos
 Core sets for every module. This RFP is that pattern for core modules. Its
 `start_node`, `stop_node`, `query_settings`, and `reset_storage` give way to the
-standard's starting on load and configuration operations; its peer count and
-peer list are the standard's peer summary and peer list; and its `query_status`,
-which carries LEZ-specific detail such as the stall reason and peer zones,
-remains alongside the standard status, whose sync summary and issues it feeds.
+standard's starting on load and configuration operations; following a zone,
+which its current draft adds, is the standard's `add_network`; its peer count
+and peer list are the standard's peer summary and peer list; and its
+`query_status`, which carries LEZ-specific detail such as the stall reason and
+peer zones, remains alongside the standard status, whose sync summary and issues
+it feeds.
 
 ### Open questions
 
@@ -556,20 +748,27 @@ What this RFP leaves for the core module and Logos Core maintainers to settle:
 - **Where the configuration operations live**
   ([open question](#open-config-operations)): module contract or Runtime
   Control.
-- **Network identifiers for delivery, storage, and Logos Blockchain**
-  ([#13](#f-13)): the namespace and derivation of each.
+- **Who starts the service** ([open question](#open-who-starts)): Logos Core
+  after loading the module, which is preferred, or the module itself.
+- **Whether presenting health and managing modules belongs here**
+  ([Presenting health and managing modules](#presenting-health-and-managing-modules)):
+  or in an RFP of its own.
+- **Network identifiers for LEZ, Logos Blockchain, delivery, and storage**
+  ([#13](#f-13)): the namespace and derivation of each; RFP-027 defines the LEZ
+  reference but no namespace.
 - **Several zones in one LEZ node**
   ([Network identity and Logos networks](#network-identity-and-logos-networks)):
-  the `follow` list or one module instance per zone, as
-  [RFP-027](./RFP-027-lez-node-api.md) asks.
+  the current draft of [RFP-027](./RFP-027-lez-node-api.md) has one node follow
+  several zones, which a LEZ node declares as a range it serves by adding. Were
+  it one module instance per zone instead, the range would be served by
+  switching, and adding a zone would need Logos Core to run several instances of
+  the module.
 - **Choosing the Logos network for a whole deployment**
   ([Platform Dependencies](#-platform-dependencies)): whether Logos Core gives a
   deployment one setting that every core module's default follows.
 - **Which modules hold the RLN registries** ([#35](#f-35)): the RLN module's
   presets, as proposed here, or delivery naming the registries it uses in each
   call.
-- **The Bitcoin, Monero, Zcash, and EVM modules**: whether they move from the
-  [Soft Requirements](#soft-requirements) into the hard scope.
 - **Default ports** ([#21](#f-21)): the allocation across core modules.
 
 ## ✅ Scope of Work
@@ -584,12 +783,15 @@ MUST NOT, and soft requirements with SHOULD; text outside the requirement lists,
 such as rationale, descriptions of the current code, and citations, is
 informative.
 
-"The module" below means each core module in scope
+"The module" below means a core module that implements the standard
 ([Who uses it, and how it is deployed](#who-uses-it-and-how-it-is-deployed)),
 and "the service" the long-lived service it runs
 ([Assumption A1](#a1-a-core-module-runs-one-service-and-the-standard-describes-that-service)).
-Each requirement binds every module in scope unless it says otherwise. Where it
-cites what a module does today, the appendix records the rest.
+The requirements under Functionality bind every module that implements the
+standard; those under
+[Presenting health and managing modules](#-presenting-health-and-managing-modules)
+bind Logos Core, Basecamp, and `logosctl`. Where it cites what a module does
+today, the appendix records the rest.
 
 ### Hard Requirements
 
@@ -613,8 +815,10 @@ own, since an interface reaches another document's types only through one
 core.timestamp = uint64
 ; a module's flat runtime module name
 core.module_name = tstr .size (1..64)
-; a network's global identifier, "<namespace>:<reference>" (#12, #13)
-core.network_id = tstr .size (1..128)
+; a network's global identifier in the CAIP-2 form: a namespace of 3 to 8
+; characters from [-a-z0-9], ":", and a reference of 1 to 32 characters from
+; [-_a-zA-Z0-9] (#13)
+core.network_id = tstr .size (5..41)
 ; a Logos network, such as "logos.test" (#20)
 core.network_name = tstr .size (1..64)
 ; a stable code naming one condition, shared (#7) or the module's own (#8)
@@ -667,39 +871,62 @@ core.issue = {
     blocking: bool,
     message: tstr .size (1..512),
     since: core.timestamp,
-    ; present when `action` is "manage"
-    ? manage: core.manage_target,
+    ; where a management view opens, when `action` is "manage"
+    ? manage_topic: tstr .size (1..64),
+    ; the network a dependency issue is about, and what names it to the
+    ; provider, so a management view can add it (#36)
+    ? network: core.network_id,
+    ? locator: tstr .size (1..128),
     ; present when `class` is "dependency"
     ? dependency: core.module_name,
-}
-
-; the Logos Core intent that opens a view able to resolve the issue
-core.manage_target = {
-    intent: tstr .size (1..128),
-    ? section: tstr .size (1..64),
 }
 
 ; -- networks --
 core.network = {
     id: core.network_id,
     ? name: core.network_name,
-    ; the network this one belongs to, such as a LEZ zone's Logos
-    ; Blockchain network
-    ? parent: core.network_id,
+    ; the network this one runs on, such as a LEZ zone's Logos Blockchain
+    ; network
+    ? base: core.network_id,
+    ; true once the service has observed the identifier from the network
+    ; itself; false while it is known only from the configuration
+    verified: bool,
+}
+
+; what a provider can do about a network (#14)
+core.network_check =
+    "served" /
+    "addable" /
+    "switch_required" /
+    "unsupported" /
+    "unknown"
+
+; networks the service could serve besides those it serves (#14)
+core.network_range = {
+    namespace: tstr .size (3..8),
+    ; alongside the networks served, or only in place of them
+    by: "add" / "switch",
+    ; limited to networks running on this one
+    ? base: core.network_id,
+    ; limited to these references; any reference when absent
+    ? references: [* tstr .size (1..32)],
+    ; what an operator supplies beyond the identifier
+    needs: "nothing" / "locator" / "settings",
 }
 
 ; -- what the service depends on --
 core.dependency = {
     module: core.module_name,
     required: bool,
-    state: "ok" /
-        "degraded" /
-        "unavailable" /
-        "not_loaded" /
-        "other_network" /
-        "network_not_followed" /
-        "unknown",
+    state: "ok" / "degraded" / "unavailable" / "not_loaded" / "unknown",
     remote: bool,
+    ; each network the consumer currently needs of the dependency (#36)
+    networks: [* core.dependency_network],
+}
+
+core.dependency_network = {
+    network: core.network_id,
+    result: core.network_check,
 }
 
 ; -- the peer-to-peer node --
@@ -738,8 +965,6 @@ core.config = {
 core.common_config = {
     ? enabled: bool,
     ? network: core.network_name,
-    ; for a module that follows several networks of one parent (#14)
-    ? follow: [* core.network_id],
     ? p2p: core.p2p_config,
     ? log_level: "error" / "warn" / "info" / "debug" / "trace",
 }
@@ -847,35 +1072,36 @@ networks it serves, and what it depends on.
     takes, whether it is blocking, a message a user can read, and when it arose,
     as defined in
     [What a user does about an issue](#what-a-user-does-about-an-issue). An
-    issue whose action is `manage` MUST name the Logos Core intent that opens a
-    view able to resolve it, and that intent MUST be handled by a view that
-    exists, whether the module's own or another's. An issue of class
-    `dependency` MUST name the module it concerns, and a caller MUST be able to
-    find the cause in that module's own status. A condition that has cleared
-    MUST NOT remain listed.
+    issue whose action is `manage` MAY carry a topic, documented by the module,
+    at which a management view opens; it MUST NOT name the view. An issue of
+    class `dependency` MUST name the module it concerns, and a caller MUST be
+    able to find the cause in that module's own status. A condition that has
+    cleared MUST NOT remain listed.
 
 07. <a id="f-7"></a>The module MUST report the conditions below, where they
     apply to its service, with these codes, classes, and actions, so that the
     same condition reads the same in every module:
 
-    | Code                              | Class           | Action               | Condition                                                                                   |
-    | --------------------------------- | --------------- | -------------------- | ------------------------------------------------------------------------------------------- |
-    | `service_disabled`                | `configuration` | `manage`             | `enabled` is false ([#27](#f-27))                                                           |
-    | `no_peers`                        | `network`       | `check_connectivity` | the node has no peer on the network it serves                                               |
-    | `few_peers`                       | `network`       | `check_connectivity` | the node has fewer peers than it needs to work fully, a threshold the module documents      |
-    | `not_reachable`                   | `network`       | `manage`             | other nodes cannot open a connection to this one ([#9](#f-9))                               |
-    | `port_unavailable`                | `configuration` | `manage`             | a configured port could not be bound                                                        |
-    | `syncing`                         | `network`       | `wait`               | the service is catching up with its chain ([#10](#f-10))                                    |
-    | `sync_stalled`                    | `internal`      | `report`             | the service has stopped making progress on its chain                                        |
-    | `dependency_unavailable`          | `dependency`    | `manage`             | a required dependency is not loaded, not running, or unhealthy                              |
-    | `dependency_other_network`        | `dependency`    | `manage`             | a dependency serves another network than the one expected ([#36](#f-36))                    |
-    | `dependency_network_not_followed` | `dependency`    | `manage`             | a dependency serves the expected parent network but not the network expected ([#36](#f-36)) |
+    | Code                             | Class           | Action               | Condition                                                                                |
+    | -------------------------------- | --------------- | -------------------- | ---------------------------------------------------------------------------------------- |
+    | `service_disabled`               | `configuration` | `manage`             | `enabled` is false ([#27](#f-27))                                                        |
+    | `no_peers`                       | `network`       | `check_connectivity` | the node has no peer on the network it serves                                            |
+    | `few_peers`                      | `network`       | `check_connectivity` | the node has fewer peers than it needs to work fully, a threshold the module documents   |
+    | `not_reachable`                  | `network`       | `manage`             | other nodes cannot open a connection to this one ([#9](#f-9))                            |
+    | `port_unavailable`               | `configuration` | `manage`             | a configured port could not be bound                                                     |
+    | `syncing`                        | `network`       | `wait`               | the service is catching up with its chain ([#10](#f-10))                                 |
+    | `sync_stalled`                   | `internal`      | `report`             | the service has stopped making progress on its chain                                     |
+    | `dependency_unavailable`         | `dependency`    | `manage`             | a required dependency is not loaded, not running, or unhealthy                           |
+    | `dependency_network_not_added`   | `dependency`    | `manage`             | a dependency could serve a network needed alongside its own, and does not ([#36](#f-36)) |
+    | `dependency_other_network`       | `dependency`    | `manage`             | a dependency could serve a network needed only by switching from its own ([#36](#f-36))  |
+    | `dependency_unsupported_network` | `dependency`    | `report`             | a dependency never serves a network needed ([#36](#f-36))                                |
+    | `dependency_network_unknown`     | `dependency`    | `wait`               | a dependency cannot yet tell whether it serves a network needed ([#36](#f-36))           |
 
     Whether `syncing` and `few_peers` are blocking is the module's to document.
 
 08. <a id="f-8"></a>Every other condition the module reports MUST use a code of
     its own, and the documentation MUST list every code the module can report,
-    with its class, action, whether it is blocking, and its management intent. A
+    with its class, action, whether it is blocking, and its management topic. A
     code MUST NOT change meaning between releases. The conditions the module
     detects today MUST be reported as issues rather than only logged or left to
     a caller to infer: among them, the RLN module's membership and keystore
@@ -931,61 +1157,117 @@ Which networks the service serves, under an identifier every module and consumer
 shares, and whether it serves the one a caller expects
 ([Network identity and Logos networks](#network-identity-and-logos-networks)).
 
-- **CAIP-2**: the `namespace:reference` chain identifier, which
+- **CAIP-2**: the `namespace:reference` chain identifier, with its registered
+  profiles `bip122`, `eip155`, and `monero`, which
   [RFP-027](./RFP-027-lez-node-api.md) adopts for LEZ chains.
-- **EVM modules**: chains keyed by chain identifier, and `eth_rpc_module`'s
-  comparison of the verified proxy's chain with the one asked for.
+- **EVM modules**: chains keyed by chain identifier, added one RPC provider at a
+  time, and `eth_rpc_module`'s comparison of the verified proxy's chain with the
+  one asked for.
 
 ```cddl
 core_status.check_network_request = {
     network: core.network_id,
-    ? parent: core.network_id,
+    ; what names the network to the provider when its identifier is a
+    ; hash, such as a LEZ zone identifier; documented per namespace
+    ? locator: tstr .size (1..128),
 }
 
 core_status.check_network_response = {
-    result: "served" / "not_followed" / "other_network",
+    result: core.network_check,
     networks: [* core.network],
+    ranges: [* core.network_range],
 } / {
     error: core.error,
 }
 ```
 
-Answers whether the service serves a network, and returns those it does.
+Answers what the provider can do about a network, and returns the networks it
+serves and could serve.
+
+```cddl
+core_admin.add_network_request = {
+    network: core.network_id,
+    ? locator: tstr .size (1..128),
+}
+
+core_admin.add_network_response = {
+    result: "added" /
+        "already_served" /
+        "needs_settings" /
+        "switch_required" /
+        "unsupported",
+} / {
+    error: core.error,
+}
+```
+
+Adds a network to those the service serves, alongside them.
 
 12. <a id="f-12"></a>The status MUST list every network the service serves, each
     with its global identifier, the Logos network name it was configured from
-    where it has one, and its parent network where it belongs to one, such as a
-    LEZ zone to its Logos Blockchain network. The list MUST be answered in every
-    state, from the configuration in force, without waiting for the service to
-    connect: today the Logos Blockchain module reports its chain identifier only
-    while the node runs, though its library computes it without one
+    where it has one, the network it runs on where it runs on one, such as a LEZ
+    zone on its Logos Blockchain network, and whether the service has verified
+    the identifier from the network itself, from a genesis block hash, an EVM
+    chain identifier, or the Logos Blockchain chain identifier. The list MUST be
+    answered in every state, from the configuration in force while the service
+    has not verified it, without waiting for the service to connect: today the
+    Logos Blockchain module reports its chain identifier only while the node
+    runs, though its library computes it without one
     ([`logos-blockchain` `c-bindings/src/api/deployment.rs:27-34`](https://github.com/logos-blockchain/logos-blockchain/blob/445493b010c45601f4f38fb99e4b124f0668aa1c/c-bindings/src/api/deployment.rs#L27-L34)),
     the delivery module reports neither its preset nor its cluster, and neither
     LEZ module reports its channel
     ([Appendix, section 5.1](../appendix/core-module-patterns.md#51-what-each-module-reports)).
+    When a configuration change ([#30](#f-30)) moves the service to another
+    network, the status and its change event MUST stop listing the old network
+    before the service leaves it, and list the new one before it serves it, so
+    that every consumer checks again ([#36](#f-36)) and none is answered from a
+    network it did not expect.
 13. <a id="f-13"></a>A network identifier MUST take the `namespace:reference`
-    form of CAIP-2. For a chain with a CAIP-2 namespace profile it MUST be the
-    chain's CAIP-2 identifier; for LEZ it is the identifier
+    form of CAIP-2, and the module MUST refuse one that does not. A chain with a
+    registered CAIP-2 profile MUST be identified as its profile says: a Bitcoin
+    network under `bip122`, an EVM chain under `eip155`, and a Monero network
+    under `monero`. A Zcash network MUST be identified under `zcash`, by the
+    first 32 hexadecimal characters of its genesis block hash, the rule of the
+    Bitcoin and Monero profiles. A LEZ zone is identified by the reference
     [RFP-027](./RFP-027-lez-node-api.md) defines. For any other network,
     including the delivery and storage networks and the Logos Blockchain, the
     module's maintainers MUST define the namespace and the reference, derived
     from the parameters that decide whether two of its nodes interoperate, such
-    as the delivery cluster, so that every node of a network computes the same
-    identifier and nodes of different networks never do. The documentation MUST
-    state the derivation and the identifier for each Logos network the module
-    ships. **Open question:** the derivation for each of the delivery, storage,
-    and Logos Blockchain networks.
-14. <a id="f-14"></a>`check_network` MUST answer `served` when the service
-    serves the network named; `not_followed` when it does not, but a parent is
-    named and the service serves that parent, as a LEZ node asked for a zone it
-    does not follow on the Logos Blockchain network it reads; and
-    `other_network` otherwise. A module that can follow several networks of one
-    parent MUST take them as the common `follow` setting ([#19](#f-19)), so an
-    operator adds one rather than replacing the module's network.
-15. <a id="f-15"></a>A change to the networks the service serves, by a
-    configuration change ([#30](#f-30)), MUST be reported in the status and its
-    change event before the service serves the new network, so that every
-    consumer can check it again ([#36](#f-36)).
+    as the delivery cluster, and hashed where those parameters do not fit a
+    reference, as the Logos Blockchain chain identifier, up to 255 bytes of free
+    text, does not; every node of a network then computes the same identifier
+    and nodes of different networks never do. The documentation MUST state the
+    derivation and the identifier for each Logos network the module ships, and
+    MUST state that a local development network, such as a Bitcoin or Monero
+    regtest, has one identifier for every such network, which therefore
+    identifies none. **Open question:** the namespaces of LEZ, the Logos
+    Blockchain, delivery, and storage, and the derivation of each.
+14. <a id="f-14"></a>`check_network` MUST answer as
+    [Network identity and Logos networks](#network-identity-and-logos-networks)
+    defines: `served`, `addable`, `switch_required`, `unsupported`, or
+    `unknown`. The module MUST declare the ranges of networks it could serve,
+    each with whether it serves them by adding or by switching, what it is
+    limited to, and what an operator supplies to add one, and MUST return them
+    with every answer and from `service_config_schema` ([#17](#f-17)). For a
+    namespace whose identifiers are hashes, the documentation MUST state what
+    the locator is, and the module MUST recompute the identifier from the
+    locator and refuse, with an error of its own, a request that carries none. A
+    LEZ node, for example, would declare its zones of the Logos Blockchain
+    network it reads as added, given the zone as locator; `eth_rpc_module` every
+    EVM chain as added, given its settings; and a Bitcoin node its four networks
+    as switched.
+15. <a id="f-15"></a>`add_network` MUST add the network named to those the
+    service serves, without restarting the service or disturbing the networks it
+    serves, when the network is in a range the module serves by adding and needs
+    nothing more than its identifier and locator; MUST answer `already_served`
+    for a network it serves, and `switch_required` or `unsupported` without
+    changing anything otherwise; and MUST answer `needs_settings`, changing
+    nothing, when the operator has to supply more, such as the RPC provider of
+    an EVM chain, which a management view then sets through `set_service_config`
+    ([#29](#f-29)). A network added MUST be part of the configuration in force,
+    and survive a restart. A LEZ node that follows several zones, as the current
+    draft of [RFP-027](./RFP-027-lez-node-api.md) proposes, maps it onto
+    following a zone.
 
 ##### Peers
 
@@ -1046,6 +1328,7 @@ core_operations.service_config_schema_response = {
     schema: tstr .size (1..262144),
     networks: [* core.network_preset],
     default_network: core.network_name,
+    ranges: [* core.network_range],
     ; the fields, by path, that the module applies only by restarting
     ; its service
     restart_fields: [* tstr .size (1..128)],
@@ -1063,10 +1346,10 @@ Returns what the module's configuration can hold, and the networks it ships.
 
 17. <a id="f-17"></a>`service_config_schema` MUST return the CDDL schema of the
     module's own fields, each Logos network the module ships settings for with
-    the network identifiers it serves on it, and the default network, and MUST
-    answer in every state, before any configuration has been set. Today the
-    delivery module's `getAvailableConfigs` fails until `createNode` has
-    accepted a configuration
+    the network identifiers it serves on it, the default network, and the ranges
+    of networks it could serve ([#14](#f-14)), and MUST answer in every state,
+    before any configuration has been set. Today the delivery module's
+    `getAvailableConfigs` fails until `createNode` has accepted a configuration
     ([`logos-delivery-module` `src/delivery_module_plugin.cpp:1437-1454`](https://github.com/logos-co/logos-delivery-module/blob/7e380543e7d491719ca9f2c329290dd7c22eb13e/src/delivery_module_plugin.cpp#L1437-L1454)),
     and no other module lists its networks.
 18. <a id="f-18"></a>The module MUST apply every field it can while its service
@@ -1080,14 +1363,13 @@ Returns what the module's configuration can hold, and the networks it ships.
     `core.common_config` where they apply to its service, with the names, types,
     and meaning defined here, and MUST NOT define a field of its own for what a
     common field carries: whether the service runs (`enabled`), the Logos
-    network (`network`), the networks followed within it (`follow`), and for a
-    peer-to-peer node, the listening address, each listening port by name, port
-    mapping, the external address, bootstrap peers, and the peer limit; and the
-    log level. A setting the module's existing configuration carries under
-    another name, such as the delivery library's `nat`, the storage library's
-    `nat` and `listen-port`, the Logos Blockchain node's `net_port` and
-    `external_address`, or `monerod_module`'s `noIgd`, MUST be taken from the
-    common field instead
+    network (`network`), and for a peer-to-peer node, the listening address,
+    each listening port by name, port mapping, the external address, bootstrap
+    peers, and the peer limit; and the log level. A setting the module's
+    existing configuration carries under another name, such as the delivery
+    library's `nat`, the storage library's `nat` and `listen-port`, the Logos
+    Blockchain node's `net_port` and `external_address`, or `monerod_module`'s
+    `noIgd`, MUST be taken from the common field instead
     ([Appendix, section 3.4](../appendix/core-module-patterns.md#34-common-values)).
 20. <a id="f-20"></a>The module MUST ship the settings of each Logos network it
     supports under the network's Logos name, the same in every core module, and
@@ -1123,12 +1405,14 @@ What happens when Logos Core loads a core module
 
 There is no function to call: starting is what the module does on load.
 
-22. <a id="f-22"></a>When Logos Core loads the module, it MUST start its service
-    without any call from an application, a consumer module, or an operator, and
-    MUST NOT expose a function whose purpose is to start its service for the
-    first time. Loading MUST NOT wait for the service to run: the module answers
-    its status as `starting` at once ([#2](#f-2)). Today no core module in scope
-    starts its service on load except the RLN modules, in part
+22. <a id="f-22"></a>When Logos Core loads the module, its service MUST start
+    without any call from an application, a consumer module, or an operator,
+    whether Logos Core starts it or the module does
+    ([open question](#open-who-starts)), and the module MUST NOT expose to its
+    callers a function whose purpose is to start its service for the first time.
+    Loading MUST NOT wait for the service to run: the module answers its status
+    as `starting` at once ([#2](#f-2)). Today no core module surveyed starts its
+    service on load except the RLN modules, in part
     ([Appendix, section 2.1](../appendix/core-module-patterns.md#21-what-a-module-does-when-it-is-loaded)).
 23. <a id="f-23"></a>The module MUST start with no configuration ever having
     been supplied, from a default configuration it ships, and MUST NOT need a
@@ -1314,15 +1598,21 @@ runs in the same runtime or in a paired one
     configuration through `core_admin`, when a deployer grants it, as an
     operator's view does.
 36. <a id="f-36"></a>A module that depends on a core module serving a network
-    MUST check, with `check_network`, that the provider serves the network it
-    expects on the Logos network it runs on, when it first reaches the provider
-    and whenever the provider's status reports a change of networks, and MUST
-    report a provider that does not as a `dependency` issue,
-    `dependency_other_network` or `dependency_network_not_followed`, which keeps
-    its own health from being `ok`. It MUST ship the network identifiers it
-    expects of each provider for each Logos network it supports. It MUST NOT
-    reconfigure the provider to match. Today `chat_module` cannot tell which
-    network a delivery node it did not create is on
+    MUST check, with `check_network`, that the provider serves each network it
+    needs of it, when it first reaches the provider and whenever the provider's
+    status reports a change of networks, and MUST list each network and its
+    result in the dependency ([#3](#f-3)). A result other than `served` MUST be
+    reported as the issue [#7](#f-7) gives it, naming the provider, the network,
+    and its locator, so that a management view of the provider can add it; one
+    that leaves the consumer unable to do its work keeps its health from being
+    `ok`. A module MUST ship the network identifiers it expects of each provider
+    for each Logos network it supports. A module that chooses its networks per
+    operation, as a cross-chain module chooses the chains of a swap, MAY check
+    when the operation needs the network, and MUST report issues only for the
+    networks it currently needs. A module MUST NOT add, switch, or otherwise
+    reconfigure its provider's networks itself ([#35](#f-35)). Today
+    `chat_module` cannot tell which network a delivery node it did not create is
+    on
     ([`logos-chat-module` `rust-lib/chat_module.lidl:86-92`](https://github.com/logos-co/logos-chat-module/blob/1e47ddce843b5ff387c4c441d432803ba34c5f20/rust-lib/chat_module.lidl#L86-L92)),
     and `rln_lez_module`'s refusal to re-point a wallet at another network is
     the only such check in the messaging stack.
@@ -1360,10 +1650,10 @@ Where today's Logos Core falls short of that, the requirement says so.
     category holds `service_status`, `service_status_changed`, and
     `check_network`; the operations category `service_peers`,
     `service_config_schema`, `service_config`, and `service_config_changed`; and
-    the administrative category `set_service_config`, `restart_service`, and
-    `reset_service_data`. The three contracts are separate so that a deployer
-    grants each as a whole, as the specification requires of a separately
-    visible subset of a contract
+    the administrative category `set_service_config`, `add_network`,
+    `restart_service`, and `reset_service_data`. The three contracts are
+    separate so that a deployer grants each as a whole, as the specification
+    requires of a separately visible subset of a contract
     ([`spec-module-capability-authority.md:271`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-capability-authority.md#L271)).
 40. <a id="f-40"></a>An operations or administrative function MUST be reachable
     only by a consumer a grant admits to it, as the Logos Core runtime enforces.
@@ -1380,29 +1670,30 @@ Where today's Logos Core falls short of that, the requirement says so.
 
 #### Usability
 
-1. <a id="use-1"></a>The delivery MUST include, for each module in scope, its
-   CDDL module schema declaring the three contracts in `_implements`, with the
-   configuration schema of its own fields.
+1. <a id="use-1"></a>The delivery MUST include, for each core module that
+   implements the standard, its CDDL module schema declaring the three contracts
+   in `_implements`, with the configuration schema of its own fields.
 2. <a id="use-2"></a>Every function of the standard MUST be callable through
-   `logosctl` on every module in scope, and the documentation MUST give a
-   working `logosctl` invocation of each, with an example response, including:
-   reading the status of a module that is starting, running with a `setup`
-   issue, and disabled; checking a network served, one not followed, and another
-   network; reading the configuration schema and value; changing a live field,
-   changing a restart field with and without a restart allowed; and restarting
-   the service. The documentation MUST state how a caller reads and writes the
-   module's own configuration fields, which travel as encoded bytes
+   `logosctl` on every module that implements it, and the documentation MUST
+   give a working `logosctl` invocation of each, with an example response,
+   including: reading the status of a module that is starting, running with a
+   `setup` issue, and disabled; checking a network served, one addable, one that
+   needs a switch, and one unsupported; adding a network; reading the
+   configuration schema and value; changing a live field, changing a restart
+   field with and without a restart allowed; and restarting the service. The
+   documentation MUST state how a caller reads and writes the module's own
+   configuration fields, which travel as encoded bytes
    ([`core.config`](#shared-types)).
 3. <a id="use-3"></a>The delivery MUST include a guide for application
    developers on presenting the health of the core modules an application uses:
    reading and following the status, following `dependency` issues to their
-   cause, what to tell a user for each class and action, and opening the
-   management intent of a `manage` issue.
+   cause, what to tell a user for each class and action, and opening a
+   management view for a `manage` issue ([#pm-4](#pm-4)).
 4. <a id="use-4"></a>The delivery MUST include a guide for operators on running
    the core modules on one device and using them from another through peering:
    choosing the Logos network, forwarding the default ports or turning on port
-   mapping, reading peers and reachability, and adding a zone to a LEZ node a
-   consumer reports as not followed.
+   mapping, reading peers and reachability, and adding a network, such as a zone
+   to a LEZ node, that a consumer reports as not added.
 5. <a id="use-5"></a>Every issue message MUST be written for the user who reads
    it, say what is wrong in the terms of the service rather than of its
    implementation, and be accompanied in the documentation by what the user does
@@ -1445,23 +1736,26 @@ Where today's Logos Core falls short of that, the requirement says so.
    delivered as CDDL documents in the profile of the Logos Core draft
    specification, in the repository of [#1](#f-1), with the schema root of each.
 2. <a id="sup-2"></a>The delivery MUST include a conformance test suite, run in
-   CI against every module in scope loaded in a Logos Core runtime, that checks
-   at least: the module starts on load with no configuration and reaches
-   `running`, or `running` with a `setup` issue; the status answers in every
-   state; health follows the issues; a status change emits its event;
-   `check_network` answers each of its three results; a live and a restart field
-   are applied as [#30](#f-30) requires; a stale revision and an invalid value
-   are refused and change nothing; the configuration survives a reload; and
-   `enabled` false disables the service.
+   CI against every module that implements the standard, loaded in a Logos Core
+   runtime, that checks at least: the module starts on load with no
+   configuration and reaches `running`, or `running` with a `setup` issue; the
+   status answers in every state; health follows the issues; a status change
+   emits its event; `check_network` answers each result that applies to the
+   module and declares its ranges; `add_network` adds a network in range and
+   refuses one out of it; a live and a restart field are applied as [#30](#f-30)
+   requires; a stale revision and an invalid value are refused and change
+   nothing; the configuration survives a reload; and `enabled` false disables
+   the service.
 3. <a id="sup-3"></a>Each module's tests MUST cover every issue it can report,
    and a consumer module's tests MUST cover its provider missing, unhealthy, on
-   another network, and not following the network expected, with the provider in
-   the same runtime and, once Logos Core supports it, in a paired one.
-4. <a id="sup-4"></a>CI MUST build and test every module in scope and its
-   consumers, and MUST be green on the default branch of every repository the
-   work lands in.
-5. <a id="sup-5"></a>Every consumer of a module in scope that starts or
-   configures it today
+   a network it could add, on one it could only switch to, and on one it never
+   serves, with the provider in the same runtime and, once Logos Core supports
+   it, in a paired one.
+4. <a id="sup-4"></a>CI MUST build and test every module that implements the
+   standard and its consumers, and MUST be green on the default branch of every
+   repository the work lands in.
+5. <a id="sup-5"></a>Every consumer of a module implementing the standard that
+   starts or configures it today
    ([Appendix, section 2.3](../appendix/core-module-patterns.md#23-who-starts-and-configures-whom))
    MUST be changed to use the standard instead, in the same release as the
    module. A function of a module whose purpose was to start or first configure
@@ -1493,24 +1787,73 @@ Where today's Logos Core falls short of that, the requirement says so.
    secret keeps it in a keystore of its own and reports a locked one as a
    `setup` issue.
 
+#### + Presenting health and managing modules
+
+> **This part may not belong in this RFP**
+> ([Presenting health and managing modules](#presenting-health-and-managing-modules)).
+> Its requirements bind `logosctl`, Basecamp, and the package catalogue, not the
+> core modules, and may be extracted into an RFP of their own depending on
+> feedback.
+
+1. <a id="pm-1"></a>`logosctl` MUST offer a command that lists every module the
+   daemon runs that implements the standard, with its state, health, and issues,
+   each issue with its class, action, and message, and that can follow their
+   changes until interrupted. Logos Core SHOULD offer the same listing as one
+   call, so that `logosctl`, Basecamp, and any other host need not each query
+   every module.
+2. <a id="pm-2"></a>The `logosctl` command SHOULD include the modules imported
+   from paired runtimes, marked as remote, and `logosctl` SHOULD reach the
+   operations and administrative functions of a remote module the remote runtime
+   grants, so that an operator manages a node on another device without logging
+   in to it.
+3. <a id="pm-3"></a>Basecamp MUST show the overall health of the core modules in
+   its system tray, and the state, health, and issues of each in its Module
+   Inspector, for the modules of paired runtimes as well as its own, marked as
+   remote. How a module and each issue are drawn MUST be decided by the values
+   the standard fixes, the health, the state, and each issue's class and action,
+   and not by the module; the module's own text is limited to each issue's
+   message, shown as plain text.
+4. <a id="pm-4"></a>Basecamp MUST offer, in the tray and the inspector, an
+   action to manage every core module, whatever its health, and on each issue
+   whose action is `manage`, an action to manage the module it names: the module
+   itself, or for a `dependency` issue, the dependency.
+5. <a id="pm-5"></a>A UI package MUST be able to declare, in its catalogue
+   metadata, the modules it can manage, by module name, or that it can manage
+   any module that implements the standard. The declaration MUST be readable
+   from the catalogue before the package is installed.
+6. <a id="pm-6"></a>On the manage action, Basecamp MUST open the user's default
+   management view for that module if one is set and installed; otherwise it
+   MUST invite the user to choose one of the installed views that declare they
+   manage the module, or to find one in the catalogue and install it, and to
+   make the choice the default. The user MUST be able to reset the default for a
+   module.
+7. <a id="pm-7"></a>The view MUST be opened with the module to manage, whether
+   it is in a paired runtime, and the topic of the issue the action came from,
+   if any ([#6](#f-6)).
+8. <a id="pm-8"></a>A management view MUST obtain the operations and
+   administrative categories of the module it manages through Logos Core's
+   permission request and the user's approval, as the capability authority of
+   the Logos Core draft defines, and MUST NOT reach them otherwise; for a module
+   in a paired runtime, the grant is that runtime's. A view without the grant
+   MUST say so rather than fail silently.
+
 ### Soft Requirements
 
 If possible.
 
-1. <a id="soft-1"></a>The Bitcoin, Monero, and Zcash daemon modules, their node
-   modules, and the EVM modules SHOULD implement the standard, mapping their
-   existing `status()`, `configure`, and `getConfig` onto it.
-2. <a id="soft-2"></a>The standard SHOULD include, in the operations category, a
+1. <a id="soft-1"></a>The standard SHOULD include, in the operations category, a
    function returning the module's metrics in OpenMetrics text, which the
    delivery, storage, and Logos Blockchain modules each serve today under a name
    of their own, and one returning the last lines of the service's log, as the
    daemon modules' `logTail` does.
-3. <a id="soft-3"></a>Basecamp SHOULD show the health of each loaded core module
-   in its module view, from the standard status, with its issues and their
-   management intents, in place of its load-state badge alone.
-4. <a id="soft-4"></a>A module SHOULD report the progress of a `setup` issue
+2. <a id="soft-2"></a>A module SHOULD report the progress of a `setup` issue
    that takes time, such as an RLN membership awaiting funding, through its own
    API, and name it in the issue message.
+3. <a id="soft-3"></a>A journal of the status changes of every core module, kept
+   from their change events ([#11](#f-11)), SHOULD be provided once, by Logos
+   Core or Basecamp, for every module and every host to use, rather than by each
+   module
+   ([The status is now; history is the caller's](#the-status-is-now-history-is-the-callers)).
 
 ### Out of Scope
 
@@ -1523,11 +1866,16 @@ The following are explicitly excluded from this RFP:
 - **Each module's own API.** Messaging, storage, chain reads, and every other
   function a module offers beyond the standard are defined by its own
   specification, such as [RFP-027](./RFP-027-lez-node-api.md) for the LEZ node.
-- **Redesigning the management views.** The views that handle a module's
-  management intent are the existing applications, changed only as far as
-  [#6](#f-6) and [#35](#f-35) need.
+- **Redesigning the management views.** The views that manage a module are the
+  existing applications, changed only as far as [#35](#f-35) and
+  [Presenting health and managing modules](#-presenting-health-and-managing-modules)
+  need.
+- **A history of health in the module.** The module reports its status now and
+  each change; it keeps no journal of past states
+  ([The status is now; history is the caller's](#the-status-is-now-history-is-the-callers)).
 - **Registering CAIP-2 namespaces** for the network identifiers the module
-  maintainers define.
+  maintainers define, and the `zcash` profile [#13](#f-13) uses, which is worth
+  proposing to the ChainAgnostic namespaces repository separately.
 
 ## ⚠ Platform Dependencies
 
@@ -1561,6 +1909,17 @@ can be planned around it.
 - **Peering.** Reaching a provider in another runtime ([#37](#f-37)) needs
   `logos-peering` integrated in Logos Core and `logosctl`, which is not on their
   default branches.
+- **Asking the user for a grant.** A management view obtains a module's
+  operations and administrative categories through a permission request the user
+  approves ([#pm-8](#pm-8)). The draft's capability authority provides for an
+  approval, but today's Logos Core grants per module, by policy, with no request
+  and no approval.
+- **Catalogue metadata.** The package catalogue has no field in which a UI
+  package declares the modules it manages ([#pm-5](#pm-5)), and Basecamp's tray
+  icon offers only Show/Hide and Quit
+  ([`logos-basecamp` `app/window.cpp:421-453`](https://github.com/logos-co/logos-basecamp/blob/db08a865b689f305f9c1814daa3b3b690acf780a/app/window.cpp#L421-L453))
+  while its Module Inspector shows a module's load state and resource use, not
+  its health ([#pm-3](#pm-3)).
 - **Several instances of one module.** Logos Core runs one instance of each
   module, which bears on a LEZ node per zone
   ([RFP-027](./RFP-027-lez-node-api.md), Assumption A10).
