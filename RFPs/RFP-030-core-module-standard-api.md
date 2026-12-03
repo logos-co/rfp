@@ -1945,7 +1945,7 @@ runs in the same runtime or in a paired one
 38. <a id="f-38"></a>Every function of the three contracts MUST fail with
     `core.error`, whose code is stable and machine-readable. What a caller does
     about a failure comes from its code and, when an issue caused it, from that
-    issue's action ([#8](#f-8)); the error carries no retry hint of its own.
+    issue's action ([#6](#f-6)); the error carries no retry hint of its own.
     Every function of the module, standard or its own, that fails because of an
     issue in force MUST carry that issue's code in its error, so that a caller
     whose send fails for want of an RLN membership learns it is the `setup`
