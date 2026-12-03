@@ -145,8 +145,17 @@ process, and the standard reports on and configures that service.
 drives one service through it
 ([Appendix, section 1](../appendix/core-module-patterns.md#1-modules-surveyed)).
 **Rests on it:** the single state and health of the status ([#3](#f-3) to
-[#5](#f-5)), and restarting and resetting the service ([#33](#f-33),
-[#34](#f-34)).
+[#5](#f-5)), the one listening port ([#18](#f-18), [#20](#f-20)), and restarting
+and resetting the service ([#33](#f-33), [#34](#f-34)).
+
+One service means one listening port, the one its peers connect to. Two modules
+break this today and need review
+([open question](#open-second-listening-ports)):
+
+- the Logos Blockchain module also runs Blend, its mix network, on a second
+  port, `blend_port`;
+- the delivery module also runs discovery on a port of its own, which is already
+  planned to move out of it.
 
 #### A2. A deployment runs on at most one Logos network
 
@@ -1037,6 +1046,13 @@ What this RFP leaves for the core module and Logos Core maintainers to settle:
   presets, as proposed here, or delivery naming the registries it uses in each
   call.
 - **Default ports** ([#20](#f-20)): the allocation across core modules.
+- <a id="open-second-listening-ports"></a>**Second listening ports**
+  ([A1](#a1-a-core-module-runs-one-service-and-the-standard-describes-that-service),
+  [#18](#f-18)): the common configuration has one listening port, because a
+  module runs one service. The Logos Blockchain module's Blend port and the
+  delivery module's discovery port belong to second services. Whether Blend
+  moves to a module of its own, and discovery leaves delivery as planned, or the
+  standard names further ports, is to be reviewed with those teams.
 
 ## ✅ Scope of Work
 
@@ -1189,19 +1205,12 @@ core.common_config = {
 
 core.p2p_config = {
     ? listen_address: tstr .size (1..256),
-    ? ports: [* core.port_setting],
+    ; the port the node's peers connect to (#18); 0 asks the operating
+    ; system for one
+    ? port: uint .size 2,
     ? port_mapping: "auto" / "upnp" / "nat_pmp" / "none",
     ? external_address: tstr .size (1..256),
     ? max_peers: uint32,
-}
-
-; 0 asks the operating system for a port
-core.port_setting = {
-    ; "p2p" for the port the node's peers connect to, in every module; any
-    ; other port by a name the module documents, such as "discovery" for
-    ; delivery or "blend" for the Logos Blockchain node (#18)
-    name: tstr .size (1..32),
-    port: uint .size 2,
 }
 
 ; -- errors --
@@ -1627,20 +1636,19 @@ Returns what the module's configuration can hold, and the networks it ships.
     `core.common_config` where they apply to its service, with the names, types,
     and meaning defined here, and MUST NOT define a field of its own for what a
     common field carries: the Logos network (`network`), and for a peer-to-peer
-    node, the listening address, each listening port by name, port mapping, the
-    external address, and the peer limit; and the log level. The port its peers
-    connect to is named `p2p` in every module, such as the delivery node's TCP
-    port, `storage_module`'s `listen-port`, the Logos Blockchain node's
-    `net_port`, and `monerod_module`'s `p2pBindPort`; any other port it listens
-    on takes a name the module documents, such as `discovery` for delivery's
-    discovery port or `blend` for the Logos Blockchain node's `blend_port`. How
-    a node finds its first peers, bootstrap addresses, a discovery tree, or
-    nothing at all for a module that reaches its network through an RPC
-    provider, is not universal, and stays in the module's own fields. A setting
-    the module's existing configuration carries under another name, such as the
-    delivery library's `nat`, the storage library's `nat` and `listen-port`, the
-    Logos Blockchain node's `net_port` and `external_address`, or
-    `monerod_module`'s `noIgd`, MUST be taken from the common field instead
+    node, the listening address, the listening port, port mapping, the external
+    address, and the peer limit; and the log level. The listening port is the
+    one its peers connect to, such as the delivery node's TCP port,
+    `storage_module`'s `listen-port`, the Logos Blockchain node's `net_port`, or
+    `monerod_module`'s `p2pBindPort`; a second one is an
+    [open question](#open-second-listening-ports). How a node finds its first
+    peers, bootstrap addresses, a discovery tree, or nothing at all for a module
+    that reaches its network through an RPC provider, is not universal, and
+    stays in the module's own fields. A setting the module's existing
+    configuration carries under another name, such as the delivery library's
+    `nat`, the storage library's `nat` and `listen-port`, the Logos Blockchain
+    node's `net_port` and `external_address`, or `monerod_module`'s `noIgd`,
+    MUST be taken from the common field instead
     ([Appendix, section 3.4](../appendix/core-module-patterns.md#34-common-values)).
 19. <a id="f-19"></a>The module MUST ship the settings of each Logos network it
     supports under the network's Logos name, the same in every core module, and
@@ -1655,7 +1663,7 @@ Returns what the module's configuration can hold, and the networks it ships.
     with the module rather than with an application: today the Logos Blockchain
     testnet's bootstrap peers ship in `blockchain_ui`'s metadata, and the LEZ
     testnet's sequencer address as a constant in two applications.
-20. <a id="f-20"></a>Each listening port of a module MUST have a documented,
+20. <a id="f-20"></a>The listening port of a module MUST have a documented,
     fixed default, distinct from the defaults of every other core module, so an
     operator can forward it and two core modules on one device never contend for
     one. The documentation of the standard MUST carry the table of default ports
