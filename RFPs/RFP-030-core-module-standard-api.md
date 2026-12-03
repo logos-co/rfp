@@ -274,7 +274,7 @@ name
 ([#35](#f-35)), the expected-network check ([#36](#f-36)), and managing a remote
 module ([pm-2](#pm-2), [pm-7](#pm-7)), and network requests ([#15](#f-15)).
 
-### Who uses it, and how it is deployed
+### Who uses it
 
 **Callers.** The standard serves four kinds of caller:
 
@@ -296,24 +296,6 @@ application reaches it through the status of the modules it calls, so the
 application shows the user one generic health or error indicator, and trusts
 Basecamp and `logosctl` to show which module or dependency is failing, why, and
 where to fix it.
-
-**Deployments.** A core module and the modules and applications that use it can
-run:
-
-- in one runtime on one device, as in Basecamp today;
-- on separate devices of the same user: a delivery, storage, LEZ, and Logos
-  Blockchain node on a home server or a Raspberry Pi, used by applications on a
-  laptop or phone through peering;
-- in an operator's infrastructure, serving the runtimes of many users.
-
-The standard is the same in each. What changes is who may call the
-administrative functions, which only the device's operator holds, and whether a
-consumer can do anything about a dependency it finds unhealthy or on another
-network, which is unlikely when the dependency is remote: its owner decides. A
-consumer on a separate device may never reach the dependency's configuration,
-which is why a dependency has to run correctly without one and a consumer has to
-check, rather than set, the network the dependency serves. The dependency's
-operator can still manage it from another device, where its runtime grants it.
 
 **Which modules.** The standard is for every core module, whoever builds it:
 delivery, storage, Logos Blockchain, the LEZ node
@@ -919,8 +901,7 @@ such as rationale, descriptions of the current code, and citations, is
 informative.
 
 "The module" below means a core module that implements the standard
-([Who uses it, and how it is deployed](#who-uses-it-and-how-it-is-deployed)),
-and "the service" the long-lived service it runs
+([Who uses it](#who-uses-it)), and "the service" the long-lived service it runs
 ([Assumption A1](#a1-a-core-module-runs-one-service-and-the-standard-describes-that-service)).
 The requirements under Functionality bind every module that implements the
 standard; those under
