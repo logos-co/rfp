@@ -1155,7 +1155,8 @@ core.issue = {
 core.network = {
     ; such as "eip155:11155111" for Sepolia
     id: core.network_id,
-    ; the Logos network it was configured from, such as "logos.test"
+    ; the Logos network it was configured from, such as "logos.test"; whether
+    ; it is kept is an open question
     ? name: core.network_name,
 }
 
@@ -1416,18 +1417,20 @@ core_admin.switch_network_response = {
 Replaces the networks the service serves.
 
 11. <a id="f-11"></a>The status MUST list every network the service serves, each
-    with its identifier and the Logos network name it was configured from where
-    it has one. A LEZ zone's identifier already commits to the Logos Blockchain
-    network it settles to ([RFP-027](./RFP-027-lez-node-api.md)), so no other
-    field names it. For example:
+    with its identifier. It MAY also give the Logos network name the network was
+    configured from, such as `logos.test`, pending the
+    [open question](#open-network-name) on whether that name is kept. A LEZ
+    zone's identifier already commits to the Logos Blockchain network it settles
+    to ([RFP-027](./RFP-027-lez-node-api.md)), so no other field names it. For
+    example:
 
-    | Service                      | `id`                                      | `name`       |
-    | ---------------------------- | ----------------------------------------- | ------------ |
-    | Bitcoin node on mainnet      | `bip122:000000000019d6689c085ae165831e93` | absent       |
-    | Bitcoin node on testnet4     | `bip122:00000000da84f2bafbbc53dee25a72ae` | absent       |
-    | `eth_rpc_module`, two chains | `eip155:1` and `eip155:11155111`          | absent       |
-    | LEZ node following one zone  | `lez:d9fa7e660d107c34c4f5f23f791fd74c`    | `logos.test` |
-    | Delivery node                | the string the delivery protocol defines  | `logos.test` |
+    | Service                      | `id`                                      | `name`, if kept |
+    | ---------------------------- | ----------------------------------------- | --------------- |
+    | Bitcoin node on mainnet      | `bip122:000000000019d6689c085ae165831e93` | absent          |
+    | Bitcoin node on testnet4     | `bip122:00000000da84f2bafbbc53dee25a72ae` | absent          |
+    | `eth_rpc_module`, two chains | `eip155:1` and `eip155:11155111`          | absent          |
+    | LEZ node following one zone  | `lez:d9fa7e660d107c34c4f5f23f791fd74c`    | `logos.test`    |
+    | Delivery node                | the string the delivery protocol defines  | `logos.test`    |
 
     The LEZ identifier is [RFP-027](./RFP-027-lez-node-api.md)'s example, for
     the L1 chain identifier `logos-chain-1` and a zone of 32 bytes `0x01`, under
