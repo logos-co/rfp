@@ -557,9 +557,9 @@ All code must be released under the **MIT+Apache2.0 dual License**.
 ## Resources
 
 - [RFP-001 — Admin Authority Library](./RFP-001-admin-authority-lib.md):
-  reference pattern for the bounded admin authority (F11 admin scope, F12
-  protocol fee). This is an illustrative reference; the protocol does not
-  require a particular implementation of this library.
+  reference pattern for the bounded admin authority. This is an illustrative
+  reference; the protocol does not require a particular implementation of this
+  library.
 - [Appendix: Lending and Borrowing Ecosystem](../appendix/lending-ecosystem.md):
   ecosystem survey across Ethereum, Solana, BTCFi, and long-tail chains; Morpho
   Blue deep dive
