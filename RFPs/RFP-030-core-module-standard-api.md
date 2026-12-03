@@ -597,8 +597,8 @@ consumer's request for a network.
 
 A small set of issue codes is shared, so that the same condition reads the same
 in every module ([#7](#f-7)): no peers, not reachable from outside, syncing, a
-stalled sync, a disabled service, a port in use, and the dependency conditions.
-Everything else is the module's own code, documented with its class and action.
+stalled sync, a port in use, and the dependency conditions. Everything else is
+the module's own code, documented with its class and action.
 
 The table below shows, for typical situations, what is reported, what the user
 is asked to do, and where the person or view acting finds what it needs. Codes
@@ -618,7 +618,6 @@ in italics are examples of a module's own codes.
 | The node stopped making progress                | the LEZ node                                 | `sync_stalled`, `internal`                                            | `unavailable`                            | `report`             | Restarts it, and reports it if it persists                                                           | The issue's message                                                                              |
 | An RPC provider's API key is not set            | `eth_rpc_module`                             | *`api_key_missing`*, `setup`                                          | `unavailable`                            | `manage`             | Sets the key in the module's management view                                                         | The secrets the configuration schema lists, with whether each is set                             |
 | The service crashed                             | any module                                   | state `failed`, with an issue of its own, `internal`                  | `unavailable`                            | `restart`            | Restarts the service                                                                                 | The status                                                                                       |
-| The operator turned the service off             | any module                                   | `service_disabled`, `configuration`                                   | `unavailable`                            | `manage`             | Turns it back on                                                                                     | The configuration's `enabled` field                                                              |
 
 A management view needs no hint of where to start: the module it manages reports
 its own issues. The one case where the information sits elsewhere is a network
@@ -874,8 +873,13 @@ and outside this RFP.
 A service a user has not set up still starts. It reports what is missing as a
 `setup` issue, rather than refusing to load or waiting for a call, so that an
 application can show the user what to do. A user who does not want the service
-to run turns it off with the common `enabled` setting; the module stays loaded
-and reports the service as `disabled`.
+to run has Logos Core stop the module, which Logos Core remembers across
+restarts: an explicit stop leaves its execution intent `stopped`, and start-up
+defaults apply only to a module with no intent yet
+([`spec-module-runtime.md:1732-1735`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-runtime.md#L1732-L1735),
+[`:185`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-runtime.md#L185),
+[`:1950`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-runtime.md#L1950)).
+The standard adds no setting of its own for it.
 
 ### Configuration is set by the management view, held by the runtime, and shaped by the standard
 
@@ -1094,7 +1098,6 @@ core.service_state =
     "starting" /
     "running" /
     "restarting" /
-    "disabled" /
     "failed"
 
 core.health = "ok" / "degraded" / "unavailable"
@@ -1179,7 +1182,6 @@ core.config = {
 }
 
 core.common_config = {
-    ? enabled: bool,
     ? network: core.network_name,
     ? p2p: core.p2p_config,
     ? log_level: "error" / "warn" / "info" / "debug" / "trace",
@@ -1222,12 +1224,12 @@ core.error = {
    ([Appendix, section 9](../appendix/core-module-patterns.md#9-gap-summary)).
 2. <a id="f-2"></a>Every function of `core_status` MUST answer in every state of
    the service, including before it has started, while it starts or restarts,
-   when it is disabled, and after it has failed, and MUST answer from state the
-   module holds, without waiting on the service or the network. The Bitcoin,
-   Monero, and Zcash daemon modules serve their status this way, from a sample
-   their background thread takes every second; today the storage module answers
-   "Storage context not initialized.", the Logos Blockchain module "The node is
-   not running.", and the LEZ modules an empty string
+   and after it has failed, and MUST answer from state the module holds, without
+   waiting on the service or the network. The Bitcoin, Monero, and Zcash daemon
+   modules serve their status this way, from a sample their background thread
+   takes every second; today the storage module answers "Storage context not
+   initialized.", the Logos Blockchain module "The node is not running.", and
+   the LEZ modules an empty string
    ([Appendix, section 4.6](../appendix/core-module-patterns.md#46-error-formats)).
 
 ##### Status
@@ -1264,10 +1266,9 @@ networks it serves.
 
 4. <a id="f-4"></a>The state MUST be one of: `starting`, from load until the
    service runs; `running`; `restarting`, while it restarts to apply a
-   configuration ([#29](#f-29)) or on request ([#33](#f-33)); `disabled`, while
-   the common `enabled` setting is false ([#26](#f-26)); and `failed`, when the
-   service has stopped on an error it cannot recover from without a restart. A
-   module whose service needs a user to set it up is `running`, with a `setup`
+   configuration ([#29](#f-29)) or on request ([#33](#f-33)); and `failed`, when
+   the service has stopped on an error it cannot recover from without a restart.
+   A module whose service needs a user to set it up is `running`, with a `setup`
    issue ([#26](#f-26)).
 
 5. <a id="f-5"></a>Health MUST follow from the state and the issues:
@@ -1296,7 +1297,6 @@ networks it serves.
 
 | Code                          | Class           | Action               | Impact        | Condition                                                                                                                                                                                        |
 | ----------------------------- | --------------- | -------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `service_disabled`            | `configuration` | `manage`             | `unavailable` | `enabled` is false ([#26](#f-26))                                                                                                                                                                |
 | `no_peers`                    | `network`       | `check_connectivity` | `unavailable` | the node has no peer on the network it serves                                                                                                                                                    |
 | `few_peers`                   | `network`       | `check_connectivity` | `degraded`    | the node has fewer peers than it needs to work fully, a threshold the module documents                                                                                                           |
 | `not_reachable`               | `network`       | `manage`             | `degraded`    | other nodes cannot open a connection to this one ([#9](#f-9))                                                                                                                                    |
@@ -1623,17 +1623,16 @@ Returns what the module's configuration can hold, and the networks it ships.
 18. <a id="f-18"></a>The module MUST take the common fields of
     `core.common_config` where they apply to its service, with the names, types,
     and meaning defined here, and MUST NOT define a field of its own for what a
-    common field carries: whether the service runs (`enabled`), the Logos
-    network (`network`), and for a peer-to-peer node, the listening address,
-    each listening port by name, port mapping, the external address, and the
-    peer limit; and the log level. How a node finds its first peers, bootstrap
-    addresses, a discovery tree, or nothing at all for a module that reaches its
-    network through an RPC provider, is not universal, and stays in the module's
-    own fields. A setting the module's existing configuration carries under
-    another name, such as the delivery library's `nat`, the storage library's
-    `nat` and `listen-port`, the Logos Blockchain node's `net_port` and
-    `external_address`, or `monerod_module`'s `noIgd`, MUST be taken from the
-    common field instead
+    common field carries: the Logos network (`network`), and for a peer-to-peer
+    node, the listening address, each listening port by name, port mapping, the
+    external address, and the peer limit; and the log level. How a node finds
+    its first peers, bootstrap addresses, a discovery tree, or nothing at all
+    for a module that reaches its network through an RPC provider, is not
+    universal, and stays in the module's own fields. A setting the module's
+    existing configuration carries under another name, such as the delivery
+    library's `nat`, the storage library's `nat` and `listen-port`, the Logos
+    Blockchain node's `net_port` and `external_address`, or `monerod_module`'s
+    `noIgd`, MUST be taken from the common field instead
     ([Appendix, section 3.4](../appendix/core-module-patterns.md#34-common-values)).
 19. <a id="f-19"></a>The module MUST ship the settings of each Logos network it
     supports under the network's Logos name, the same in every core module, and
@@ -1711,10 +1710,7 @@ There is no function to call: starting is what the module does on load.
 26. <a id="f-26"></a>A service that cannot do its work until a user sets it up,
     such as an RLN service with no membership or a keystore that is locked, MUST
     start nonetheless and report what is missing as a `setup` issue, and MUST
-    NOT fail to load or wait for a call. A service whose `enabled` setting is
-    false MUST NOT run, and the module MUST stay loaded, report the state
-    `disabled` with the issue `service_disabled`, and start the service when the
-    setting becomes true.
+    NOT fail to load or wait for a call.
 
 ##### Reading and changing the configuration
 
@@ -2036,8 +2032,7 @@ Where today's Logos Core falls short of that, the requirement says so.
    whole or refuse it whole, and where not, refuse every call; `request_network`
    changes nothing, raises its issue, and is cleared by adding or declining; a
    live and a restart field are applied as [#29](#f-29) requires; an invalid
-   value is refused and changes nothing; the configuration survives a reload;
-   and `enabled` false disables the service.
+   value is refused and changes nothing; the configuration survives a reload.
 3. <a id="sup-3"></a>Each module's tests MUST cover every issue it can report,
    and a consumer module's tests MUST cover its dependency missing, unhealthy,
    on a network it could add, on one it could only switch to, and on one it
