@@ -276,16 +276,26 @@ module ([pm-2](#pm-2), [pm-7](#pm-7)), and network requests ([#15](#f-15)).
 
 ### Who uses it, and how it is deployed
 
-**Callers.** The standard serves three kinds of caller:
+**Callers.** The standard serves four kinds of caller:
 
 - **applications**, Basecamp apps and `logosctl` scripts, that show a user
   whether the modules they rely on work, and send the user to the right place
   when they do not;
 - **consumer modules**, such as chat over delivery, delivery over RLN, RLN over
   the LEZ node, and the LEZ node over the Logos Blockchain node, that check the
-  dependency they reach is healthy and on the network they expect;
+  dependency they reach is healthy and on the network they expect, and report
+  what they find in their own status;
+- **hosts**, Basecamp and `logosctl`, that show the user the state of every core
+  module, local or remote, and open the view that manages each;
 - **operators**, through a settings view or `logosctl`, who read the peers and
   the configuration of a module and change it while it runs.
+
+Together, these relieve an application developer of a status display for each
+dependency, and for each dependency of those. A failure anywhere beneath an
+application reaches it through the status of the modules it calls, so the
+application shows the user one generic health or error indicator, and trusts
+Basecamp and `logosctl` to show which module or dependency is failing, why, and
+where to fix it.
 
 **Deployments.** A core module and the modules and applications that use it can
 run:
