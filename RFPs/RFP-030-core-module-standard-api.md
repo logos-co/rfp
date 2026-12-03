@@ -158,8 +158,8 @@ such as one that only runs a Bitcoin wallet. For networks outside Logos, the
 same may or may not hold, depending on the module: a Bitcoin node serves one of
 mainnet, testnet3, or testnet4 at a time and moves between them only by
 switching, while an Ethereum module may follow several chains at once, through
-several RPC providers, and adds one alongside the others. Each module declares
-which in its ranges ([#14](#f-14)).
+several RPC providers, and adds one alongside the others. Each module implements
+adding, switching, or both accordingly ([#14](#f-14)).
 
 **Basis:** the delivery and storage modules already name their networks
 `logos.test` and `logos.dev` alike, and Basecamp loads one instance of each
@@ -273,6 +273,25 @@ name
 **Rests on it:** consumers that never start or configure their dependencies
 ([#36](#f-36)), the expected-network check ([#37](#f-37)), and managing a remote
 module ([pm-2](#pm-2), [pm-7](#pm-7)), and network requests ([#15](#f-15)).
+
+#### A7. Logos Core knows what each module depends on
+
+Logos Core knows the modules each module depends on, the instance each is routed
+to, whether it runs in this runtime or a paired one, and its runtime state. A
+host draws the dependency tree from Logos Core, and the health of each module in
+it from that module's own status; a module does not report its dependencies.
+What only the module knows, the networks it needs of each dependency and whether
+it can work without one, it reports as issues.
+
+**Basis:** the draft specification, under which a module declares the providers
+it requires and the runtime routes each
+([`spec-module-runtime.md:712-713`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-runtime.md#L712-L713)),
+and today's module metadata, which lists each module's dependencies for Logos
+Core to load first
+([Appendix, section 7](../appendix/core-module-patterns.md#7-logos-core-specification-and-implementation)).
+**Rests on it:** a status without a dependency list ([#3](#f-3)), and dependency
+issues ([#37](#f-37)). **If invalidated:** the status lists each dependency with
+its state, as the module sees it.
 
 ### Who uses it
 
@@ -500,7 +519,7 @@ If the user holds no RLN membership, delivery reports RLN ready and sends fail
 2. The LEZ node follows the zones its defaults list for `logos.test`. The RLN
    module's own presets list the registries of `logos.test`; it reaches the LEZ
    node through its module dependency and calls `check_network` with the
-   identifier of each registry's zone and the zone itself as locator. If the
+   identifier of each registry's zone and the zone as its parameters. If the
    node does not follow the zone, because the user's LEZ node runs on a
    Raspberry Pi with other zones configured, the answer is `addable`, and RLN
    reports `dependency_network_not_added`, class `dependency`, action `manage`,
@@ -779,16 +798,17 @@ check answers:
 - **`unknown`**: the dependency cannot tell yet, as a LEZ node that cannot reach
   its Logos Blockchain node to learn its chain identifier.
 
-Each module also declares the ranges of networks it could serve, and whether by
-adding or by switching, so that an application or a cross-chain module sees in
-advance which module could serve a chain, and a management view can offer "Add"
-or "Switch" before anything fails. An identifier that is a hash, as a LEZ chain
-identifier is of its Logos Blockchain chain and zone, cannot be taken apart, so
-a consumer passes along with it the value that names the network to its
-dependency, the zone, which the dependency uses to recompute the identifier
-rather than trusting what the consumer asserts. Adding a network is an
-administrative function of its own, which a LEZ node maps onto following a zone
-and `eth_rpc_module` onto asking its operator for the chain's settings.
+A module serves another network by adding it alongside those it serves, by
+switching to it, or either, and implements `add_network`, `switch_network`, or
+both, as it can. Each takes a list of networks, each with its identifier and the
+parameters the module needs to serve it, in a form the module documents: the
+zone for a LEZ node, from which it recomputes an identifier that is a hash
+rather than trust it; an RPC provider URL for an EVM chain, whose chain
+identifier can be any the provider serves; bootstrap addresses or a discovery
+tree for a peer-to-peer network. Nothing about the form is discovered at run
+time: a management view, or a consumer asking for a network, knows the module it
+calls and so what its parameters are. Credentials, such as the RPC provider's
+API key, are set apart, through `set_service_secret`.
 
 A consumer does not add a network to its dependency, but it may ask for one. A
 LEZ wallet that needs a channel the LEZ node does not follow, or RLN a
@@ -920,8 +940,9 @@ it ([#40](#f-40)):
   device's. They change nothing, and a deployer grants them to its monitoring
   and settings views.
 - **Administrative** (`core_admin`): changing the configuration, setting a
-  secret, adding a network or declining a request for one, restarting the
-  service, and resetting its data. They are for the device's operator alone.
+  secret, adding or switching networks or declining a request for one,
+  restarting the service, and resetting its data. They are for the device's
+  operator alone.
 
 This is the split [RFP-027](./RFP-027-lez-node-api.md) makes for the LEZ node,
 and that `logos-peering` makes for its own management methods, read-only for a
@@ -966,10 +987,10 @@ What this RFP leaves for the core module and Logos Core maintainers to settle:
 - **Several zones in one LEZ node**
   ([Network identity and Logos networks](#network-identity-and-logos-networks)):
   the current draft of [RFP-027](./RFP-027-lez-node-api.md) has one node follow
-  several zones, which a LEZ node declares as a range it serves by adding. Were
-  it one module instance per zone instead, the range would be served by
-  switching, and adding a zone would need Logos Core to run several instances of
-  the module.
+  several zones, which a LEZ node serves with `add_network`. Were it one module
+  instance per zone instead, it would implement `switch_network` only, and
+  following another zone would need Logos Core to run several instances of the
+  module.
 - <a id="open-network-name-version"></a>**Versioned Logos network names**
   ([#20](#f-20)): whether `logos.test` becomes `logos.test.0.4.0`, so that the
   name tells apart testnets that successive releases of the modules join, as the
@@ -1058,7 +1079,6 @@ core.service_status = {
     health: core.health,
     issues: [* core.issue],
     networks: [* core.network],
-    dependencies: [* core.dependency],
     ? p2p: core.p2p_summary,
     ? sync: core.sync_summary,
     ; when `state` last changed
@@ -1091,10 +1111,9 @@ core.issue = {
     since: core.timestamp,
     ; where a management view opens, when `action` is "manage"
     ? manage_topic: tstr .size (1..64),
-    ; the network a dependency issue is about, and what names it to the
-    ; dependency, so a management view can add it (#37)
-    ? network: core.network_id,
-    ? locator: tstr .size (1..128),
+    ; the network a dependency issue is about, and its parameters, so a
+    ; management view can add or switch to it (#37)
+    ? network: core.network_spec,
     ; present when `class` is "dependency"
     ? dependency: core.module_name,
     ; the consumer that asked, for `network_requested` (#15)
@@ -1121,34 +1140,12 @@ core.network_check =
     "unsupported" /
     "unknown"
 
-; networks the service could serve besides those it serves (#14)
-core.network_range = {
-    ; the CAIP-2 namespace, for a blockchain; absent for a network whose
-    ; identifier its protocol defines
-    ? namespace: tstr .size (3..8),
-    ; alongside the networks served, or only in place of them
-    by: "add" / "switch",
-    ; limited to networks running on this one
-    ? base: core.network_id,
-    ; limited to these networks; any in the namespace when absent
-    ? networks: [* core.network_id],
-    ; what an operator supplies beyond the identifier
-    needs: "nothing" / "locator" / "settings" / "credentials",
-}
-
-; -- what the service depends on --
-core.dependency = {
-    module: core.module_name,
-    required: bool,
-    state: "ok" / "degraded" / "unavailable" / "not_loaded" / "unknown",
-    remote: bool,
-    ; each network the consumer currently needs of the dependency (#37)
-    networks: [* core.dependency_network],
-}
-
-core.dependency_network = {
+; a network and the parameters the module needs to serve it, such as a LEZ
+; zone or an EVM chain's RPC provider URL: deterministic CBOR under a CDDL
+; rule the module documents (#14)
+core.network_spec = {
     network: core.network_id,
-    result: core.network_check,
+    ? params: bstr .size (1..65536),
 }
 
 ; -- the peer-to-peer node --
@@ -1259,15 +1256,13 @@ core_status.service_status_response = {
 }
 ```
 
-Returns the state and health of the service, the issues behind them, the
-networks it serves, and what it depends on.
+Returns the state and health of the service, the issues behind them, and the
+networks it serves.
 
 03. <a id="f-3"></a>`service_status` MUST return a typed record carrying: the
     state of the service; its health; every issue in force; the networks it
-    serves ([#12](#f-12)); each core module it depends on, with whether the
-    dependency is required, its state as the module sees it, and whether it is
-    reached in another runtime; for a module running a peer-to-peer node, the
-    peer summary ([#9](#f-9)); for a module following a chain, the sync summary
+    serves ([#12](#f-12)); for a module running a peer-to-peer node, the peer
+    summary ([#9](#f-9)); for a module following a chain, the sync summary
     ([#10](#f-10)); when the state last changed; and a revision that increases
     with every change to the record.
 
@@ -1365,13 +1360,12 @@ core_status.service_status_changed_event = {
 Delivers the status whenever it changes.
 
 11. <a id="f-11"></a>The module MUST emit `service_status_changed` with the full
-    record whenever the state, the health, the set of issues, the networks, or
-    the state of a dependency changes, and MAY emit it when a count changes, at
-    most once per interval the module documents. Its revision MUST be that of
-    the record it carries, so a caller that missed an event knows to read the
-    status again. The daemon modules emit their status this way, as a JSON
-    string; the delivery module emits connection changes and node start and stop
-    as separate events.
+    record whenever the state, the health, the set of issues, or the networks
+    change, and MAY emit it when a count changes, at most once per interval the
+    module documents. Its revision MUST be that of the record it carries, so a
+    caller that missed an event knows to read the status again. The daemon
+    modules emit their status this way, as a JSON string; the delivery module
+    emits connection changes and node start and stop as separate events.
 
 ##### Network identity
 
@@ -1388,47 +1382,59 @@ shares, and whether it serves the one a caller expects
 
 ```cddl
 core_status.check_network_request = {
-    network: core.network_id,
-    ; what names the network to the dependency when its identifier is a
-    ; hash, such as a LEZ zone identifier; documented per namespace
-    ? locator: tstr .size (1..128),
+    network: core.network_spec,
 }
 
 core_status.check_network_response = {
     result: core.network_check,
     networks: [* core.network],
-    ranges: [* core.network_range],
 } / {
     error: core.error,
 }
 ```
 
 Answers what the dependency can do about a network, and returns the networks it
-serves and could serve.
+serves.
 
 ```cddl
 core_admin.add_network_request = {
-    network: core.network_id,
-    ? locator: tstr .size (1..128),
+    networks: [* core.network_spec],
 }
 
 core_admin.add_network_response = {
-    result: "added" /
-        "already_served" /
-        "needs_settings" /
-        "switch_required" /
-        "unsupported",
+    result: "added",
+    networks: [* core.network],
 } / {
     error: core.error,
+    ; the networks the module refused, when it refused any
+    ? refused: [* core.network_id],
 }
 ```
 
-Adds a network to those the service serves, alongside them.
+Adds networks to those the service serves, alongside them.
+
+```cddl
+core_admin.switch_network_request = {
+    networks: [* core.network_spec],
+    ; whether the module may restart its service to switch; "never" when
+    ; absent
+    ? restart: "never" / "if_needed",
+}
+
+core_admin.switch_network_response = {
+    result: "switched" / "switched_with_restart" / "staged",
+    networks: [* core.network],
+} / {
+    error: core.error,
+    ? refused: [* core.network_id],
+}
+```
+
+Replaces the networks the service serves.
 
 ```cddl
 core_status.request_network_request = {
-    network: core.network_id,
-    ? locator: tstr .size (1..128),
+    network: core.network_spec,
 }
 
 core_status.request_network_response = {
@@ -1471,11 +1477,11 @@ Declines a network request, removing its issue.
     the delivery module reports neither its preset nor its cluster, and neither
     LEZ module reports its channel
     ([Appendix, section 5.1](../appendix/core-module-patterns.md#51-what-each-module-reports)).
-    When a configuration change ([#30](#f-30)) moves the service to another
-    network, the status and its change event MUST stop listing the old network
-    before the service leaves it, and list the new one before it serves it, so
-    that every consumer checks again ([#37](#f-37)) and none is answered from a
-    network it did not expect.
+    When a configuration change ([#30](#f-30)) or `switch_network` moves the
+    service to another network, the status and its change event MUST stop
+    listing the old network before the service leaves it, and list the new one
+    before it serves it, so that every consumer checks again ([#37](#f-37)) and
+    none is answered from a network it did not expect.
 13. <a id="f-13"></a>The identifier of a blockchain MUST be its chain identifier
     in the `namespace:reference` form of CAIP-2, and a module serving
     blockchains MUST refuse one that is not. A chain with a registered CAIP-2
@@ -1501,40 +1507,41 @@ Declines a network request, removing its issue.
 14. <a id="f-14"></a>`check_network` MUST answer as
     [Network identity and Logos networks](#network-identity-and-logos-networks)
     defines: `served`, `addable`, `switch_required`, `unsupported`, or
-    `unknown`. The module MUST declare the ranges of networks it could serve,
-    each with whether it serves them by adding or by switching, what it is
-    limited to, and what an operator supplies to add one, and MUST return them
-    with every answer and from `service_config_schema` ([#17](#f-17)). For a
-    namespace whose identifiers are hashes, the documentation MUST state what
-    the locator is, and the module MUST recompute the identifier from the
-    locator and refuse, with an error of its own, a request that carries none. A
-    LEZ node, for example, would declare its zones of the Logos Blockchain
-    network it reads as added, given the zone as locator; `eth_rpc_module` every
-    EVM chain as added, given its settings; and a Bitcoin node its four networks
-    as switched.
-15. <a id="f-15"></a>`add_network` MUST add the network named to those the
-    service serves, without restarting the service or disturbing the networks it
-    serves, when the network is in a range the module serves by adding and needs
-    nothing more than its identifier and locator; MUST answer `already_served`
-    for a network it serves, and `switch_required` or `unsupported` without
-    changing anything otherwise; and MUST answer `needs_settings`, changing
-    nothing, when the operator has to supply more, such as the RPC provider of
-    an EVM chain, which a management view then sets through `set_service_config`
-    ([#29](#f-29)), and the provider's API key, which it sets through
-    `set_service_secret` ([#33](#f-33)). A network added MUST be part of the
-    configuration in force, and survive a restart. A LEZ node that follows
-    several zones, as the current draft of [RFP-027](./RFP-027-lez-node-api.md)
-    proposes, maps it onto following a zone. `request_network` MUST change
-    nothing the service serves: for a network in a range the module serves, it
-    MUST record the request, answer `requested`, and report a
-    `network_requested` issue naming the network, its locator, and the module
-    that asked, until the operator adds the network, or switches to it with
-    `set_service_config`, which removes the issue, or declines it with
-    `decline_network`. It MUST answer `already_served` for a network it serves,
-    `unsupported` for one in no range, and `declined` for one its operator
-    declined, until the operator adds it or resets the service's data. The
-    module MUST keep one request per network, and at most a number of requests
-    its documentation states, refusing others with an error of its own.
+    `unknown`. The documentation MUST state whether the module serves other
+    networks by adding, by switching, or both, and for each kind of network the
+    parameters it takes, as a CDDL rule; it MUST NOT expect a caller to discover
+    them at run time. Where an identifier is a hash, the module MUST recompute
+    it from the parameters and refuse, with an error of its own, parameters that
+    do not match it. A LEZ node, for example, would add zones of the Logos
+    Blockchain network it reads, given the zone; `eth_rpc_module` would add any
+    EVM chain, given an RPC provider URL serving it; and a Bitcoin node would
+    switch among its networks, given nothing more.
+15. <a id="f-15"></a>A module MUST implement `add_network`, `switch_network`, or
+    both, as it can serve other networks, and MUST answer the one it does not
+    implement, and both if it serves only one fixed network, with an error of
+    its own whose `retry` is `never`. `add_network` MUST add every network
+    listed to those the service serves, without restarting the service or
+    disturbing the networks it serves, or add none and name those it refused,
+    and MUST treat a network it already serves as added. `switch_network` MUST
+    replace the networks the service serves with those listed, or change nothing
+    and name those it refused; it MUST restart the service to do so only when
+    the caller allows it, and otherwise stage the change, as [#30](#f-30)
+    requires of a configuration value. Networks added or switched to MUST be
+    part of the configuration in force, and survive a restart. A credential a
+    network needs, such as an RPC provider's API key, MUST NOT be passed in the
+    parameters, but set through `set_service_secret` ([#33](#f-33)). A LEZ node
+    that follows several zones, as the current draft of
+    [RFP-027](./RFP-027-lez-node-api.md) proposes, maps `add_network` onto
+    following a zone. `request_network` MUST change nothing the service serves:
+    for a network it can serve, it MUST record the request, answer `requested`,
+    and report a `network_requested` issue naming the network, its parameters,
+    and the module that asked, until the operator adds or switches to the
+    network, which removes the issue, or declines it with `decline_network`. It
+    MUST answer `already_served` for a network it serves, `unsupported` for one
+    it cannot serve, and `declined` for one its operator declined, until the
+    operator adds it or resets the service's data. The module MUST keep one
+    request per network, and at most a number of requests its documentation
+    states, refusing others with an error of its own.
 
 ##### Peers
 
@@ -1595,7 +1602,6 @@ core_operations.service_config_schema_response = {
     schema: tstr .size (1..262144),
     networks: [* core.network_preset],
     default_network: core.network_name,
-    ranges: [* core.network_range],
     ; the secrets the module takes, and whether each is set (#33)
     secrets: [* core.secret_slot],
     ; the fields, by path, that the module applies only by restarting
@@ -1615,9 +1621,9 @@ Returns what the module's configuration can hold, and the networks it ships.
 
 17. <a id="f-17"></a>`service_config_schema` MUST return the CDDL schema of the
     module's own fields, each Logos network the module ships settings for with
-    the network identifiers it serves on it, the default network, and the ranges
-    of networks it could serve ([#14](#f-14)), and MUST answer in every state,
-    before any configuration has been set. Today the delivery module's
+    the network identifiers it serves on it, the default network, and the
+    secrets it takes ([#33](#f-33)), and MUST answer in every state, before any
+    configuration has been set. Today the delivery module's
     `getAvailableConfigs` fails until `createNode` has accepted a configuration
     ([`logos-delivery-module` `src/delivery_module_plugin.cpp:1437-1454`](https://github.com/logos-co/logos-delivery-module/blob/7e380543e7d491719ca9f2c329290dd7c22eb13e/src/delivery_module_plugin.cpp#L1437-L1454)),
     and no other module lists its networks.
@@ -1916,22 +1922,23 @@ runs in the same runtime or in a paired one
 37. <a id="f-37"></a>A module that depends on a core module serving a network
     MUST check, with `check_network`, that the dependency serves each network it
     needs of it, when it first reaches the dependency and whenever the
-    dependency's status reports a change of networks, and MUST list each network
-    and its result in the dependency ([#3](#f-3)). A result other than `served`
-    MUST be reported as the issue [#7](#f-7) gives it, naming the dependency,
-    the network, and its locator, so that a management view of the dependency
-    can add it; for `addable` or `switch_required`, the module MAY also ask the
-    dependency for the network with `request_network` ([#15](#f-15)), so that
-    the dependency's operator sees the request among the dependency's own
-    issues; one that leaves the consumer unable to do its work keeps its health
-    from being `ok`. A module MUST ship the network identifiers it expects of
-    each dependency for each Logos network it supports. A module that chooses
-    its networks per operation, as a cross-chain module chooses the chains of a
-    swap, MAY check when the operation needs the network, and MUST report issues
-    only for the networks it currently needs. A module MUST NOT add, switch, or
-    otherwise reconfigure its dependency's networks itself ([#36](#f-36)); it
-    only checks and asks. Today `chat_module` cannot tell which network a
-    delivery node it did not create is on
+    dependency's status reports a change of networks. A result other than
+    `served` MUST be reported as the issue [#7](#f-7) gives it, naming the
+    dependency, the network, and its parameters, so that a management view of
+    the dependency can add or switch to it
+    ([A7](#a7-logos-core-knows-what-each-module-depends-on)); for `addable` or
+    `switch_required`, the module MAY also ask the dependency for the network
+    with `request_network` ([#15](#f-15)), so that the dependency's operator
+    sees the request among the dependency's own issues; one that leaves the
+    consumer unable to do its work keeps its health from being `ok`. A module
+    MUST ship the network identifiers it expects of each dependency for each
+    Logos network it supports. A module that chooses its networks per operation,
+    as a cross-chain module chooses the chains of a swap, MAY check when the
+    operation needs the network, and MUST report issues only for the networks it
+    currently needs. A module MUST NOT add, switch, or otherwise reconfigure its
+    dependency's networks itself ([#36](#f-36)); it only checks and asks. Today
+    `chat_module` cannot tell which network a delivery node it did not create is
+    on
     ([`logos-chat-module` `rust-lib/chat_module.lidl:86-92`](https://github.com/logos-co/logos-chat-module/blob/1e47ddce843b5ff387c4c441d432803ba34c5f20/rust-lib/chat_module.lidl#L86-L92)),
     and `rln_lez_module`'s refusal to re-point a wallet at another network is
     the only such check in the messaging stack.
@@ -1970,7 +1977,7 @@ Where today's Logos Core falls short of that, the requirement says so.
     and `request_network`; the operations category `service_peers`,
     `service_config_schema`, `service_config`, and `service_config_changed`; and
     the administrative category `set_service_config`, `set_service_secret`,
-    `add_network`, `decline_network`, `restart_service`, and
+    `add_network`, `switch_network`, `decline_network`, `restart_service`, and
     `reset_service_data`. The three contracts are separate so that a deployer
     grants each as a whole, as the specification requires of a separately
     visible subset of a contract
@@ -2061,12 +2068,12 @@ Where today's Logos Core falls short of that, the requirement says so.
    configuration and reaches `running`, or `running` with a `setup` issue; the
    status answers in every state; health follows the issues; a status change
    emits its event; `check_network` answers each result that applies to the
-   module and declares its ranges; `add_network` adds a network in range and
-   refuses one out of it; `request_network` changes nothing, raises its issue,
-   and is cleared by adding or declining; a live and a restart field are applied
-   as [#30](#f-30) requires; a stale revision and an invalid value are refused
-   and change nothing; the configuration survives a reload; and `enabled` false
-   disables the service.
+   module; `add_network` and `switch_network`, where implemented, apply a list
+   whole or refuse it whole, and where not, refuse every call; `request_network`
+   changes nothing, raises its issue, and is cleared by adding or declining; a
+   live and a restart field are applied as [#30](#f-30) requires; a stale
+   revision and an invalid value are refused and change nothing; the
+   configuration survives a reload; and `enabled` false disables the service.
 3. <a id="sup-3"></a>Each module's tests MUST cover every issue it can report,
    and a consumer module's tests MUST cover its dependency missing, unhealthy,
    on a network it could add, on one it could only switch to, and on one it
