@@ -713,22 +713,37 @@ the shared mechanism is specified is an [open question](#open-ui-capabilities).
 
 A consumer can only check that its dependency serves the network it expects if
 both name networks the same way. The standard gives every network a module
-serves a global identifier, in the `namespace:reference` form of
+serves an identifier, a string, and the calls that take or return one are the
+same whatever the network.
+
+For a blockchain, the identifier is a chain identifier in the
+`namespace:reference` form of
 [CAIP-2](https://standards.chainagnostic.org/CAIPs/caip-2), which
-[RFP-027](./RFP-027-lez-node-api.md) already uses for LEZ chain identifiers and
-which `eth_rpc_module` follows in keying chains by chain identifier. The chains
-with a registered CAIP-2 profile use it: Bitcoin `bip122`, EVM chains `eip155`,
-and Monero `monero`. Zcash has none, and takes `zcash` with the same rule as
-Bitcoin and Monero, the first 32 hexadecimal characters of its genesis block
-hash. That gives a cross-chain module, such as an atomic swap or a multi-chain
-wallet, one way to check that it reaches the right chain through whichever
-module serves it. A network with no profile, such as a LEZ zone, the Logos
-Blockchain, a delivery cluster, or a storage network, takes a namespace and a
-reference its maintainers define, derived from what decides whether two of its
-nodes interoperate. Two modules on the same Logos network therefore serve
-different network identifiers, and a consumer ships, in its own presets, the
-identifier it expects of each dependency on each Logos network, as the delivery
-module ships RLN registry identifiers today.
+`eth_rpc_module` already follows in keying chains by chain identifier. The
+chains with a registered CAIP-2 profile use it: Bitcoin `bip122`, EVM chains
+`eip155`, and Monero `monero`. Zcash has none, and takes `zcash` with the same
+rule as Bitcoin and Monero, the first 32 hexadecimal characters of its genesis
+block hash. A LEZ zone takes the CAIP-2 chain identifier that
+[RFP-027](./RFP-027-lez-node-api.md) proposes
+([logos-co/rfp#205](https://github.com/logos-co/rfp/pull/205)), and the standard
+assumes the Logos Blockchain will define one in the same form, in its node API
+([logos-co/ecosystem#219](https://github.com/logos-co/ecosystem/issues/219)).
+That gives a cross-chain module, such as an atomic swap or a multi-chain wallet,
+one way to check that it reaches the right chain through whichever module serves
+it.
+
+For a network that is not a blockchain, such as a delivery or storage network,
+the identifier is a string its protocol defines. Whether one is needed at all is
+left to the implementers: the Logos network name with its version, and, for
+delivery's RLN, the LEZ chain identifier of the registries' zone, may be enough
+to tell a consumer it reaches the right network, or the protocol may define a
+value of its own, derived from what decides whether two of its nodes
+interoperate, such as the delivery cluster.
+
+Two modules on the same Logos network therefore serve different network
+identifiers, and a consumer ships, in its own presets, the identifier it expects
+of each dependency on each Logos network, as the delivery module ships RLN
+registry identifiers today.
 
 The Logos network a module runs on is named the same way in every module:
 `logos.test`, `logos.dev`, and so on, the names delivery and storage already
@@ -941,9 +956,13 @@ What this RFP leaves for the core module and Logos Core maintainers to settle:
 - **Whether presenting health and managing modules belongs here**
   ([Presenting health and managing modules](#presenting-health-and-managing-modules)):
   or in an RFP of its own.
-- **Network identifiers for LEZ, Logos Blockchain, delivery, and storage**
-  ([#13](#f-13)): the namespace and derivation of each; RFP-027 defines the LEZ
-  reference but no namespace.
+- **Network identifiers for delivery and storage** ([#13](#f-13)): whether the
+  Logos network name with its version, and the LEZ chain identifier where RLN is
+  involved, are enough, or each protocol defines a value of its own; left to the
+  implementers. The Logos Blockchain's CAIP-2 chain identifier is assumed to
+  come from its node API
+  ([logos-co/ecosystem#219](https://github.com/logos-co/ecosystem/issues/219)),
+  and neither it nor LEZ has a registered CAIP-2 namespace yet.
 - **Several zones in one LEZ node**
   ([Network identity and Logos networks](#network-identity-and-logos-networks)):
   the current draft of [RFP-027](./RFP-027-lez-node-api.md) has one node follow
@@ -1013,10 +1032,11 @@ own, since an interface reaches another document's types only through one
 core.timestamp = uint64
 ; a module's flat runtime module name
 core.module_name = tstr .size (1..64)
-; a network's global identifier in the CAIP-2 form: a namespace of 3 to 8
-; characters from [-a-z0-9], ":", and a reference of 1 to 32 characters from
-; [-_a-zA-Z0-9] (#13)
-core.network_id = tstr .size (5..41)
+; a network's identifier (#13): for a blockchain, its CAIP-2 chain
+; identifier, a namespace of 3 to 8 characters from [-a-z0-9], ":", and a
+; reference of 1 to 32 characters from [-_a-zA-Z0-9]; for any other network,
+; a string its protocol defines
+core.network_id = tstr .size (1..128)
 ; a Logos network, such as "logos.test" (#20)
 core.network_name = tstr .size (1..64)
 ; a stable code naming one condition, shared (#7) or the module's own (#8)
@@ -1103,13 +1123,15 @@ core.network_check =
 
 ; networks the service could serve besides those it serves (#14)
 core.network_range = {
-    namespace: tstr .size (3..8),
+    ; the CAIP-2 namespace, for a blockchain; absent for a network whose
+    ; identifier its protocol defines
+    ? namespace: tstr .size (3..8),
     ; alongside the networks served, or only in place of them
     by: "add" / "switch",
     ; limited to networks running on this one
     ? base: core.network_id,
-    ; limited to these references; any reference when absent
-    ? references: [* tstr .size (1..32)],
+    ; limited to these networks; any in the namespace when absent
+    ? networks: [* core.network_id],
     ; what an operator supplies beyond the identifier
     needs: "nothing" / "locator" / "settings",
 }
@@ -1455,26 +1477,28 @@ Declines a network request, removing its issue.
     before the service leaves it, and list the new one before it serves it, so
     that every consumer checks again ([#36](#f-36)) and none is answered from a
     network it did not expect.
-13. <a id="f-13"></a>A network identifier MUST take the `namespace:reference`
-    form of CAIP-2, and the module MUST refuse one that does not. A chain with a
-    registered CAIP-2 profile MUST be identified as its profile says: a Bitcoin
-    network under `bip122`, an EVM chain under `eip155`, and a Monero network
-    under `monero`. A Zcash network MUST be identified under `zcash`, by the
-    first 32 hexadecimal characters of its genesis block hash, the rule of the
-    Bitcoin and Monero profiles. A LEZ zone is identified by the reference
-    [RFP-027](./RFP-027-lez-node-api.md) defines. For any other network,
-    including the delivery and storage networks and the Logos Blockchain, the
-    module's maintainers MUST define the namespace and the reference, derived
-    from the parameters that decide whether two of its nodes interoperate, such
-    as the delivery cluster, and hashed where those parameters do not fit a
-    reference, as the Logos Blockchain chain identifier, up to 255 bytes of free
-    text, does not; every node of a network then computes the same identifier
-    and nodes of different networks never do. The documentation MUST state the
-    derivation and the identifier for each Logos network the module ships, and
-    MUST state that a local development network, such as a Bitcoin or Monero
+13. <a id="f-13"></a>The identifier of a blockchain MUST be its chain identifier
+    in the `namespace:reference` form of CAIP-2, and a module serving
+    blockchains MUST refuse one that is not. A chain with a registered CAIP-2
+    profile MUST be identified as its profile says: a Bitcoin network under
+    `bip122`, an EVM chain under `eip155`, and a Monero network under `monero`.
+    A Zcash network MUST be identified under `zcash`, by the first 32
+    hexadecimal characters of its genesis block hash, the rule of the Bitcoin
+    and Monero profiles. A LEZ zone MUST be identified by the chain identifier
+    [RFP-027](./RFP-027-lez-node-api.md) defines, and the Logos Blockchain by
+    the one its node API defines
+    ([logos-co/ecosystem#219](https://github.com/logos-co/ecosystem/issues/219)).
+    The identifier of any other network, such as a delivery or storage network,
+    is a string its protocol defines, if it defines one: its maintainers MAY
+    rely instead on the Logos network name and the chain identifiers of the
+    blockchains it depends on, or define a value derived from the parameters
+    that decide whether two of its nodes interoperate, such as the delivery
+    cluster, so that every node of a network computes the same identifier and
+    nodes of different networks never do. The documentation MUST state the
+    identifier for each Logos network the module ships, and how it is derived,
+    and MUST state that a local development network, such as a Bitcoin or Monero
     regtest, has one identifier for every such network, which therefore
-    identifies none. **Open question:** the namespaces of LEZ, the Logos
-    Blockchain, delivery, and storage, and the derivation of each.
+    identifies none.
 14. <a id="f-14"></a>`check_network` MUST answer as
     [Network identity and Logos networks](#network-identity-and-logos-networks)
     defines: `served`, `addable`, `switch_required`, `unsupported`, or
@@ -2131,9 +2155,9 @@ The following are explicitly excluded from this RFP:
 - **A history of health in the module.** The module reports its status now and
   each change; it keeps no journal of past states
   ([The status is now; history is the caller's](#the-status-is-now-history-is-the-callers)).
-- **Registering CAIP-2 namespaces** for the network identifiers the module
-  maintainers define, and the `zcash` profile [#13](#f-13) uses, which is worth
-  proposing to the ChainAgnostic namespaces repository separately.
+- **Registering CAIP-2 namespaces** for LEZ and the Logos Blockchain, and the
+  `zcash` profile [#13](#f-13) uses, which is worth proposing to the
+  ChainAgnostic namespaces repository separately.
 
 ## ⚠ Platform Dependencies
 
