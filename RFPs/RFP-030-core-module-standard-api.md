@@ -84,10 +84,10 @@ the permission categories a deployer grants separately:
   that health with what a user does about each, its peer summary, the networks
   it serves, and a check of whether it serves a given network.
 - **Operations**, for an operator's monitoring and settings views: the peer
-  list, and the configuration schema and value in force.
+  list, and the configuration schema and value in force, with its change event.
 - **Administration**, for the operator alone: changing the configuration of a
-  running module, adding a network to those it serves, restarting its service,
-  and resetting its data.
+  running module, setting a secret, adding or switching the networks it serves,
+  restarting its service, and resetting its data.
 
 Finally, it proposes how `logosctl` and Basecamp use the standard: showing the
 health of every core module, local or on a paired device, in one place, and
@@ -300,8 +300,8 @@ and today's module metadata, which lists each module's dependencies for Logos
 Core to load first
 ([Appendix, section 7](../appendix/core-module-patterns.md#7-logos-core-specification-and-implementation)).
 **Rests on it:** a status without a dependency list ([#3](#f-3)), and dependency
-issues ([#36](#f-36)). **If invalidated:** the status lists each dependency with
-its state, as the module sees it.
+issues ([#7](#f-7), [#36](#f-36)). **If invalidated:** the status lists each
+dependency with its state, as the module sees it.
 
 ### Who uses it
 
@@ -589,6 +589,8 @@ already hand a user over to the node app this way, with an intent such as
 `impact` says what the issue does to the service's health: `degraded` while the
 service still does its main work, `unavailable` while it cannot.
 
+The classes and actions draw on the few vocabularies modules already have:
+
 - **EVM modules**: `eth_rpc_module`'s verified proxy status, whose closed sets
   of `state` and `action` (`none`, `wait`, `install_or_load`,
   `open_verified_proxy`, `restart_or_reload`) are the one existing vocabulary
@@ -602,28 +604,28 @@ service still does its main work, `unavailable` while it cannot.
   or `offline`, from which the three health values are drawn.
 
 A small set of issue codes is shared, so that the same condition reads the same
-in every module ([#7](#f-7)): no peers, not reachable from outside, a port in
-use, and the dependency conditions. Everything else is the module's own code,
-documented with its class and action.
+in every module ([#7](#f-7)): no peers, too few peers, not reachable from
+outside, a port in use, and the dependency conditions. Everything else is the
+module's own code, documented with its class and action.
 
 The table below shows, for typical situations, what is reported, what the user
 is asked to do, and where the person or view acting finds what it needs. Codes
 in italics are examples of a module's own codes.
 
-| Situation                                       | Reported by                 | Issue, class                                              | Impact        | Action               | What the user does                                                                                   | Where the information comes from                                                                 |
-| ----------------------------------------------- | --------------------------- | --------------------------------------------------------- | ------------- | -------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| The user has no RLN membership                  | `rln_module`                | *`membership_missing`*, `setup`                           | `unavailable` | `manage`             | Opens the RLN management view and acquires a membership                                              | The view reads RLN's status and RLN's own API                                                    |
-| Delivery cannot send for want of RLN            | `delivery_module`           | `dependency_unhealthy`, `dependency`, naming `rln_module` | `unavailable` | `manage`             | Is sent to RLN, as in the row above                                                                  | Delivery's issue names RLN; RLN's status gives the cause                                         |
-| Chat cannot work because delivery cannot        | `chat_module`               | `dependency_unhealthy`, naming `delivery_module`          | `unavailable` | `manage`             | The chat app follows chat to delivery to RLN, and shows one message: set up RLN                      | Each module's status, one link at a time                                                         |
-| Delivery is on another network than chat needs  | `chat_module`               | `dependency_network_mismatch`, naming `delivery_module`   | `unavailable` | `manage`             | Opens delivery's management view, and switches network or loads the module version for the right one | Chat's issue message says which network it needs; delivery's status lists the networks it serves |
-| The LEZ node does not follow the zone RLN needs | `rln_module`                | `dependency_network_mismatch`, naming the LEZ node        | `unavailable` | `manage`             | Opens the LEZ node's management view and adds the zone, or asks the node's operator to               | RLN's issue message says which zone                                                              |
-| No other node can connect to the delivery node  | `delivery_module`           | `not_reachable`, `network`                                | `degraded`    | `manage`             | Turns on port mapping, or forwards the port                                                          | The peer summary's reachability; the port in the configuration                                   |
-| The node has no peers                           | any peer-to-peer module     | `no_peers`, `network`                                     | `unavailable` | `check_connectivity` | Checks the internet connection                                                                       | The peer summary                                                                                 |
-| A configured port is taken                      | `storage_module`            | `port_unavailable`, `configuration`                       | the module's  | `manage`             | Changes the port in the management view                                                              | The configuration in force                                                                       |
-| The node is catching up                         | the Logos Blockchain module | *`syncing`*, `network`                                    | the module's  | `wait`               | Waits                                                                                                | The issue's message                                                                              |
-| The node stopped making progress                | the LEZ node                | *`sync_stalled`*, `internal`                              | `unavailable` | `report`             | Restarts it, and reports it if it persists                                                           | The issue's message                                                                              |
-| An RPC provider's API key is not set            | `eth_rpc_module`            | *`api_key_missing`*, `setup`                              | `unavailable` | `manage`             | Sets the key in the module's management view                                                         | The secrets the configuration schema lists, with whether each is set                             |
-| The service crashed                             | any module                  | state `failed`, with an issue of its own, `internal`      | `unavailable` | `restart`            | Restarts the service                                                                                 | The status                                                                                       |
+| Situation                                       | Reported by                 | Issue, class                                                          | Impact        | Action               | What the user does                                                                                   | Where the information comes from                                                                 |
+| ----------------------------------------------- | --------------------------- | --------------------------------------------------------------------- | ------------- | -------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| The user has no RLN membership                  | `rln_module`                | *`membership_missing`*, `setup`                                       | `unavailable` | `manage`             | Opens the RLN management view and acquires a membership                                              | The view reads RLN's status and RLN's own API                                                    |
+| Delivery cannot send for want of RLN            | `delivery_module`           | `dependency_unhealthy`, `dependency`, naming `rln_module`             | `unavailable` | `manage`             | Is sent to RLN, as in the row above                                                                  | Delivery's issue names RLN; RLN's status gives the cause                                         |
+| Chat cannot work because delivery cannot        | `chat_module`               | `dependency_unhealthy`, `dependency`, naming `delivery_module`        | `unavailable` | `manage`             | The chat app follows chat to delivery to RLN, and shows one message: set up RLN                      | Each module's status, one link at a time                                                         |
+| Delivery is on another network than chat needs  | `chat_module`               | `dependency_network_mismatch`, `dependency`, naming `delivery_module` | `unavailable` | `manage`             | Opens delivery's management view, and switches network or loads the module version for the right one | Chat's issue message says which network it needs; delivery's status lists the networks it serves |
+| The LEZ node does not follow the zone RLN needs | `rln_module`                | `dependency_network_mismatch`, `dependency`, naming the LEZ node      | `unavailable` | `manage`             | Opens the LEZ node's management view and adds the zone, or asks the node's operator to               | RLN's issue message says which zone                                                              |
+| No other node can connect to the delivery node  | `delivery_module`           | `not_reachable`, `network`                                            | `degraded`    | `manage`             | Turns on port mapping, or forwards the port                                                          | The peer summary's reachability; the port in the configuration                                   |
+| The node has no peers                           | any peer-to-peer module     | `no_peers`, `network`                                                 | `unavailable` | `check_connectivity` | Checks the internet connection                                                                       | The peer summary                                                                                 |
+| A configured port is taken                      | `storage_module`            | `port_unavailable`, `configuration`                                   | the module's  | `manage`             | Changes the port in the management view                                                              | The configuration in force                                                                       |
+| The node is catching up                         | the Logos Blockchain module | *`syncing`*, `network`                                                | the module's  | `wait`               | Waits                                                                                                | The issue's message                                                                              |
+| The node stopped making progress                | the LEZ node                | *`sync_stalled`*, `internal`                                          | `unavailable` | `restart`            | Restarts it, and reports it if it persists                                                           | The issue's message                                                                              |
+| An RPC provider's API key is not set            | `eth_rpc_module`            | *`api_key_missing`*, `setup`                                          | `unavailable` | `manage`             | Sets the key in the module's management view                                                         | The secrets the configuration schema lists, with whether each is set                             |
+| The service crashed                             | any module                  | state `failed`, with an issue of its own, `internal`                  | `unavailable` | `restart`            | Restarts the service                                                                                 | The status                                                                                       |
 
 A management view needs no hint of where to start: the module it manages reports
 its own issues. The one case where the information sits elsewhere is a network
@@ -820,7 +822,7 @@ check answers:
   its Logos Blockchain node to learn its chain identifier.
 
 A module serves another network by adding it alongside those it serves, by
-switching to it, or either, and may implement either `add_network` or
+switching to it, or both, and may implement either `add_network` or
 `switch_network`, or both, as it can. Each takes a list of networks, each with
 its identifier and the parameters the module needs to serve it, in a form the
 module documents: the zone for a LEZ node, from which it recomputes an
@@ -947,17 +949,16 @@ to state it.
 ### Function categories
 
 Every function belongs to one of three categories, each its own interface
-contract, so a deployer grants a category as a whole or any single function in
-it ([#39](#f-39)):
+contract, so a deployer grants a category as a whole ([#39](#f-39)):
 
 - **User** (`core_status`): the status, its change event, and the network check.
   Every application and consumer module needs it; it discloses nothing a user of
   the service should not see, counts rather than peer addresses and no external
   address, and changes nothing.
 - **Operations** (`core_operations`): the peer list, which holds other
-  operators' addresses, and the configuration schema and value, which hold this
-  device's. They change nothing, and a deployer grants them to its monitoring
-  and settings views.
+  operators' addresses, and the configuration schema, value, and its change
+  event, which hold this device's. They change nothing, and a deployer grants
+  them to its monitoring and settings views.
 - **Administrative** (`core_admin`): changing the configuration, setting a
   secret, adding or switching networks, restarting the service, and resetting
   its data. They are for the device's operator alone.
@@ -1019,10 +1020,9 @@ What this RFP leaves for the core module and Logos Core maintainers to settle:
   defines no identifier, and a LEZ zone, whose identifier is a hash. If the name
   stays, it is the value of the common `network` setting and the key a module
   ships its settings under; if it goes, both are keyed by identifier, and a
-  network whose protocol defines none needs one. If it stays, whether it carries
-  a version, such as `logos.test.0.4.0`, so that a consumer can tell apart the
-  testnets that successive releases of the modules join, as the 0.4 testnet is
-  today.
+  network whose protocol defines none needs one. If it stays, should it carry a
+  version, such as `logos.test.0.4.0`, so that a consumer can tell apart the
+  testnets that successive releases of the modules join?
 - <a id="open-ui-capabilities"></a>**A shared mechanism for calls from one UI to
   another**
   ([Overlap with a wallet provider standard](#overlap-with-a-wallet-provider-standard-and-other-calls-from-one-ui-to-another)):
@@ -1068,8 +1068,8 @@ informative.
 The requirements under Functionality bind every module that implements the
 standard; those under
 [Presenting health and managing modules](#-presenting-health-and-managing-modules)
-bind Logos Core, Basecamp, and `logosctl`. Where it cites what a module does
-today, the appendix records the rest.
+bind Logos Core, Basecamp, and `logosctl`. Where a requirement cites what a
+module does today, the appendix records the rest.
 
 ### Hard Requirements
 
@@ -1094,6 +1094,15 @@ core.timestamp = uint64
 ; a module's runtime name, as Logos Core defines it: [a-z][a-z0-9_]*, at
 ; most 64 bytes (spec-module-runtime.md, section 1.3)
 core.module_name = logos.runtime.module_name
+
+; a secret the service takes, such as an RPC provider's API key (#32)
+core.secret_name = tstr .size (1..64)
+
+core.secret_slot = {
+    name: core.secret_name,
+    set: bool,
+}
+
 ; a network's identifier (#12): for a blockchain, its CAIP-2 chain
 ; identifier, a namespace of 3 to 8 characters from [-a-z0-9], ":", and a
 ; reference of 1 to 32 characters from [-_a-zA-Z0-9]; for any other network,
@@ -1384,6 +1393,7 @@ Answers what the dependency can do about a network, and returns the networks it
 serves.
 
 ```cddl
+; in the core_admin contract (#39), shown here beside the network check
 core_admin.add_network_request = {
     networks: [* core.network_spec],
 }
@@ -1401,6 +1411,7 @@ core_admin.add_network_response = {
 Adds networks to those the service serves, alongside them.
 
 ```cddl
+; in the core_admin contract (#39)
 core_admin.switch_network_request = {
     networks: [* core.network_spec],
 }
@@ -1607,8 +1618,11 @@ Returns what the module's configuration can hold, and the networks it ships.
     ([Appendix, section 3.4](../appendix/core-module-patterns.md#34-common-values)).
 19. <a id="f-19"></a>The module MUST ship the settings of each Logos network it
     supports under the network's Logos name, the same in every core module, and
-    MUST refuse a network name it does not ship with an error of its own. The
-    delivery and storage modules name their networks `logos.test` and
+    MUST refuse a network name it does not ship with an error of its own.
+    Whether settings are keyed by this name or by network identifier, here, in
+    the schema's network list ([#16](#f-16)), and in the refusal of
+    [#28](#f-28), depends on the [open question](#open-network-name) on the
+    name. The delivery and storage modules name their networks `logos.test` and
     `logos.dev` today; the Logos Blockchain module ships one unnamed testnet
     deployment, the LEZ repository ships `local`, `devnet`, and `testnet`
     sequencer settings, and the RLN modules use `testnet`
@@ -1770,13 +1784,6 @@ Credentials a service needs, such as an RPC provider's API key, which the
 configuration cannot hold ([priv-2](#priv-2)).
 
 ```cddl
-core.secret_name = tstr .size (1..64)
-
-core.secret_slot = {
-    name: core.secret_name,
-    set: bool,
-}
-
 core_admin.set_service_secret_request = {
     name: core.secret_name,
     ; the secret; clears it when absent
@@ -1876,8 +1883,9 @@ runs in the same runtime or in a paired one
     module chooses the chains of a swap, MAY check when the operation needs the
     network, and MUST report issues only for the networks it currently needs. A
     module MUST NOT add, switch, or otherwise reconfigure its dependency's
-    networks itself ([#35](#f-35)); it only checks and asks. Today `chat_module`
-    cannot tell which network a delivery node it did not create is on
+    networks itself ([#35](#f-35)); it only checks and reports. Today
+    `chat_module` cannot tell which network a delivery node it did not create is
+    on
     ([`logos-chat-module` `rust-lib/chat_module.lidl:86-92`](https://github.com/logos-co/logos-chat-module/blob/1e47ddce843b5ff387c4c441d432803ba34c5f20/rust-lib/chat_module.lidl#L86-L92)),
     and `rln_lez_module`'s refusal to re-point a wallet at another network is
     the only such check in the messaging stack.
@@ -1951,7 +1959,7 @@ Where today's Logos Core falls short of that, the requirement says so.
    developers on presenting the health of the core modules an application uses:
    reading and following the status, following `dependency` issues to their
    cause, what to tell a user for each class and action, and opening a
-   management view for a `manage` issue ([#pm-4](#pm-4)).
+   management view for a `manage` issue ([pm-4](#pm-4)).
 4. <a id="use-4"></a>The delivery MUST include a guide for operators on running
    the core modules on one device and using them from another through peering:
    choosing the Logos network, forwarding the default ports or turning on port
@@ -2016,7 +2024,7 @@ Where today's Logos Core falls short of that, the requirement says so.
    announced.
 5. <a id="sup-5"></a>Each module's documentation MUST state its issue codes
    ([#8](#f-8)), its network identifiers for each Logos network ([#12](#f-12)),
-   its configuration fields ([#17](#f-17)), its default ports ([#20](#f-20)),
+   its configuration fields ([#16](#f-16)), its default ports ([#20](#f-20)),
    and its dependencies with the networks it expects of each ([#36](#f-36)).
 6. <a id="sup-6"></a>The delivery MUST include an API reference for the three
    contracts, generated from their CDDL rather than maintained by hand.
@@ -2167,15 +2175,15 @@ can be planned around it.
   default branches.
 - **Asking the user for a grant.** A management view obtains a module's
   operations and administrative categories through a permission request the user
-  approves ([#pm-8](#pm-8)). The draft's capability authority provides for an
+  approves ([pm-8](#pm-8)). The draft's capability authority provides for an
   approval, but today's Logos Core grants per module, by policy, with no request
   and no approval.
 - **Catalogue metadata.** The package catalogue has no field in which a UI
-  package declares the modules it manages ([#pm-5](#pm-5)), and Basecamp's tray
+  package declares the modules it manages ([pm-5](#pm-5)), and Basecamp's tray
   icon offers only Show/Hide and Quit
   ([`logos-basecamp` `app/window.cpp:421-453`](https://github.com/logos-co/logos-basecamp/blob/db08a865b689f305f9c1814daa3b3b690acf780a/app/window.cpp#L421-L453))
   while its Module Inspector shows a module's load state and resource use, not
-  its health ([#pm-3](#pm-3)).
+  its health ([pm-3](#pm-3)).
 - **Several instances of one module.** Logos Core runs one instance of each
   module, which bears on a LEZ node per zone
   ([RFP-027](./RFP-027-lez-node-api.md), Assumption A10).
