@@ -1121,15 +1121,15 @@ core.issue = {
 }
 
 ; -- networks --
+; examples in #12
 core.network = {
+    ; such as "eip155:11155111" for Sepolia
     id: core.network_id,
+    ; the Logos network it was configured from, such as "logos.test"
     ? name: core.network_name,
-    ; the network this one runs on, such as a LEZ zone's Logos Blockchain
-    ; network
+    ; the network this one runs on: for a LEZ zone, the Logos Blockchain
+    ; network the zone settles to
     ? base: core.network_id,
-    ; true once the service has observed the identifier from the network
-    ; itself; false while it is known only from the configuration
-    verified: bool,
 }
 
 ; what a dependency can do about a network (#14)
@@ -1465,14 +1465,22 @@ Declines a network request, removing its issue.
 
 12. <a id="f-12"></a>The status MUST list every network the service serves, each
     with its global identifier, the Logos network name it was configured from
-    where it has one, the network it runs on where it runs on one, such as a LEZ
-    zone on its Logos Blockchain network, and whether the service has verified
-    the identifier from the network itself, from a genesis block hash, an EVM
-    chain identifier, or the Logos Blockchain chain identifier. The list MUST be
-    answered in every state, from the configuration in force while the service
-    has not verified it, without waiting for the service to connect: today the
-    Logos Blockchain module reports its chain identifier only while the node
-    runs, though its library computes it without one
+    where it has one, and the network it runs on where it runs on one, such as a
+    LEZ zone on its Logos Blockchain network. For example:
+
+    | Service                      | `id`                                      | `name`       | `base`                                |
+    | ---------------------------- | ----------------------------------------- | ------------ | ------------------------------------- |
+    | Bitcoin node on mainnet      | `bip122:000000000019d6689c085ae165831e93` | absent       | absent                                |
+    | `eth_rpc_module`, two chains | `eip155:1` and `eip155:11155111`          | absent       | absent                                |
+    | LEZ node following one zone  | `lez:d9fa7e660d107c34c4f5f23f791fd74c`    | `logos.test` | the Logos Blockchain chain identifier |
+    | Delivery node                | the string the delivery protocol defines  | `logos.test` | absent                                |
+
+    The LEZ identifier is [RFP-027](./RFP-027-lez-node-api.md)'s example, for
+    the L1 chain identifier `logos-chain-1` and a zone of 32 bytes `0x01`, under
+    a namespace not yet chosen. The list MUST be answered in every state, from
+    the configuration in force, without waiting for the service to connect:
+    today the Logos Blockchain module reports its chain identifier only while
+    the node runs, though its library computes it without one
     ([`logos-blockchain` `c-bindings/src/api/deployment.rs:27-34`](https://github.com/logos-blockchain/logos-blockchain/blob/445493b010c45601f4f38fb99e4b124f0668aa1c/c-bindings/src/api/deployment.rs#L27-L34)),
     the delivery module reports neither its preset nor its cluster, and neither
     LEZ module reports its channel
@@ -1482,6 +1490,7 @@ Declines a network request, removing its issue.
     listing the old network before the service leaves it, and list the new one
     before it serves it, so that every consumer checks again ([#37](#f-37)) and
     none is answered from a network it did not expect.
+
 13. <a id="f-13"></a>The identifier of a blockchain MUST be its chain identifier
     in the `namespace:reference` form of CAIP-2, and a module serving
     blockchains MUST refuse one that is not. A chain with a registered CAIP-2
@@ -1504,6 +1513,7 @@ Declines a network request, removing its issue.
     and MUST state that a local development network, such as a Bitcoin or Monero
     regtest, has one identifier for every such network, which therefore
     identifies none.
+
 14. <a id="f-14"></a>`check_network` MUST answer as
     [Network identity and Logos networks](#network-identity-and-logos-networks)
     defines: `served`, `addable`, `switch_required`, `unsupported`, or
@@ -1516,6 +1526,7 @@ Declines a network request, removing its issue.
     Blockchain network it reads, given the zone; `eth_rpc_module` would add any
     EVM chain, given an RPC provider URL serving it; and a Bitcoin node would
     switch among its networks, given nothing more.
+
 15. <a id="f-15"></a>A module MUST implement `add_network`, `switch_network`, or
     both, as it can serve other networks, and MUST answer the one it does not
     implement, and both if it serves only one fixed network, with an error of
