@@ -264,9 +264,9 @@ dependencies, not that it cannot:
 - Its owner may still grant its management to someone: an operator can use the
   Logos Blockchain app on a laptop to manage the Logos Blockchain node on their
   Raspberry Pi.
-- Any module can ask. A LEZ wallet that needs a channel its LEZ node does not
-  follow asks the node, local or remote, to follow it. The node's operator
-  approves or declines, usually in the node's own management view rather than
+- A module that needs something of a remote dependency reports it as an issue. A
+  LEZ wallet that needs a channel its LEZ node does not follow reports it; the
+  node's operator adds it, usually in the node's own management view rather than
   the wallet's.
 
 The draft specification allows this: it starts, stops, and configures a remote
@@ -281,7 +281,7 @@ name
 ([`docs/api.md:164-182`](https://github.com/logos-co/logos-peering/blob/e7e6f300e38ccf870f3c2d5cdcab24ca08bc6016/docs/api.md#L164-L182)).
 **Rests on it:** consumers that never start or configure their dependencies
 ([#35](#f-35)), the expected-network check ([#36](#f-36)), and managing a remote
-module ([pm-2](#pm-2), [pm-7](#pm-7)), and network requests ([#14](#f-14)).
+module ([pm-2](#pm-2), [pm-7](#pm-7)).
 
 #### A7. Logos Core knows what each module depends on
 
@@ -533,13 +533,11 @@ If the user holds no RLN membership, delivery reports RLN ready and sends fail
    node does not follow the zone, because the user's LEZ node runs on a
    Raspberry Pi with other zones configured, the answer is `addable`, and RLN
    reports `dependency_network_mismatch`, class `dependency`, action `manage`,
-   naming the LEZ node module, with a message saying which zone it needs. RLN
-   asks the node for the zone with `request_network`, which changes nothing on
-   the node: the node reports a `network_requested` issue, which Basecamp shows
-   for the node, local or remote, and its operator opens the LEZ node's
-   management view, not the RLN or chat one, and approves it with `add_network`
-   or declines it. Had the node read another Logos Blockchain network, the
-   answer would be `switch_required`, with the same issue. RLN does not try to
+   naming the LEZ node module, with a message saying which zone it needs. The
+   user, or the node's operator if the node is someone else's, opens the LEZ
+   node's management view, not the RLN or chat one, and adds the zone with
+   `add_network`. Had the node read another Logos Blockchain network, the answer
+   would be `switch_required`, with the same issue. RLN does not try to
    configure the LEZ node.
 3. If the user holds no membership, RLN reports a `setup` issue; the management
    view the user opens for RLN reads RLN's status and shows what is missing.
@@ -589,9 +587,7 @@ already hand a user over to the node app this way, with an intent such as
 `bitcoin.node.configure`
 ([Appendix, section 2.3](../appendix/core-module-patterns.md#23-who-starts-and-configures-whom)).
 `impact` says what the issue does to the service's health: `degraded` while the
-service still does its main work, `unavailable` while it cannot, and `none` for
-a notice that needs the operator but leaves the service as it is, such as a
-consumer's request for a network.
+service still does its main work, `unavailable` while it cannot.
 
 - **EVM modules**: `eth_rpc_module`'s verified proxy status, whose closed sets
   of `state` and `action` (`none`, `wait`, `install_or_load`,
@@ -614,26 +610,25 @@ The table below shows, for typical situations, what is reported, what the user
 is asked to do, and where the person or view acting finds what it needs. Codes
 in italics are examples of a module's own codes.
 
-| Situation                                       | Reported by                                  | Issue, class                                                          | Impact                                   | Action               | What the user does                                                                                   | Where the information comes from                                                                 |
-| ----------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| The user has no RLN membership                  | `rln_module`                                 | *`membership_missing`*, `setup`                                       | `unavailable`                            | `manage`             | Opens the RLN management view and acquires a membership                                              | The view reads RLN's status and RLN's own API                                                    |
-| Delivery cannot send for want of RLN            | `delivery_module`                            | `dependency_unhealthy`, `dependency`, naming `rln_module`             | `unavailable`                            | `manage`             | Is sent to RLN, as in the row above                                                                  | Delivery's issue names RLN; RLN's status gives the cause                                         |
-| Chat cannot work because delivery cannot        | `chat_module`                                | `dependency_unhealthy`, naming `delivery_module`                      | `unavailable`                            | `manage`             | The chat app follows chat to delivery to RLN, and shows one message: set up RLN                      | Each module's status, one link at a time                                                         |
-| Delivery is on another network than chat needs  | `chat_module`                                | `dependency_network_mismatch`, naming `delivery_module`               | `unavailable`                            | `manage`             | Opens delivery's management view, and switches network or loads the module version for the right one | Chat's issue message says which network it needs; delivery's status lists the networks it serves |
-| The LEZ node does not follow the zone RLN needs | `rln_module`, and the LEZ node once RLN asks | `dependency_network_mismatch` on RLN; `network_requested` on the node | `unavailable` on RLN; `none` on the node | `manage`             | The node's operator opens the node's management view and adds the zone, or declines                  | The request's message on the node says which zone, and who asked                                 |
-| No other node can connect to the delivery node  | `delivery_module`                            | `not_reachable`, `network`                                            | `degraded`                               | `manage`             | Turns on port mapping, or forwards the port                                                          | The peer summary's reachability; the port in the configuration                                   |
-| The node has no peers                           | any peer-to-peer module                      | `no_peers`, `network`                                                 | `unavailable`                            | `check_connectivity` | Checks the internet connection                                                                       | The peer summary                                                                                 |
-| A configured port is taken                      | `storage_module`                             | `port_unavailable`, `configuration`                                   | the module's                             | `manage`             | Changes the port in the management view                                                              | The configuration in force                                                                       |
-| The node is catching up                         | the Logos Blockchain module                  | *`syncing`*, `network`                                                | the module's                             | `wait`               | Waits                                                                                                | The issue's message                                                                              |
-| The node stopped making progress                | the LEZ node                                 | *`sync_stalled`*, `internal`                                          | `unavailable`                            | `report`             | Restarts it, and reports it if it persists                                                           | The issue's message                                                                              |
-| An RPC provider's API key is not set            | `eth_rpc_module`                             | *`api_key_missing`*, `setup`                                          | `unavailable`                            | `manage`             | Sets the key in the module's management view                                                         | The secrets the configuration schema lists, with whether each is set                             |
-| The service crashed                             | any module                                   | state `failed`, with an issue of its own, `internal`                  | `unavailable`                            | `restart`            | Restarts the service                                                                                 | The status                                                                                       |
+| Situation                                       | Reported by                 | Issue, class                                              | Impact        | Action               | What the user does                                                                                   | Where the information comes from                                                                 |
+| ----------------------------------------------- | --------------------------- | --------------------------------------------------------- | ------------- | -------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| The user has no RLN membership                  | `rln_module`                | *`membership_missing`*, `setup`                           | `unavailable` | `manage`             | Opens the RLN management view and acquires a membership                                              | The view reads RLN's status and RLN's own API                                                    |
+| Delivery cannot send for want of RLN            | `delivery_module`           | `dependency_unhealthy`, `dependency`, naming `rln_module` | `unavailable` | `manage`             | Is sent to RLN, as in the row above                                                                  | Delivery's issue names RLN; RLN's status gives the cause                                         |
+| Chat cannot work because delivery cannot        | `chat_module`               | `dependency_unhealthy`, naming `delivery_module`          | `unavailable` | `manage`             | The chat app follows chat to delivery to RLN, and shows one message: set up RLN                      | Each module's status, one link at a time                                                         |
+| Delivery is on another network than chat needs  | `chat_module`               | `dependency_network_mismatch`, naming `delivery_module`   | `unavailable` | `manage`             | Opens delivery's management view, and switches network or loads the module version for the right one | Chat's issue message says which network it needs; delivery's status lists the networks it serves |
+| The LEZ node does not follow the zone RLN needs | `rln_module`                | `dependency_network_mismatch`, naming the LEZ node        | `unavailable` | `manage`             | Opens the LEZ node's management view and adds the zone, or asks the node's operator to               | RLN's issue message says which zone                                                              |
+| No other node can connect to the delivery node  | `delivery_module`           | `not_reachable`, `network`                                | `degraded`    | `manage`             | Turns on port mapping, or forwards the port                                                          | The peer summary's reachability; the port in the configuration                                   |
+| The node has no peers                           | any peer-to-peer module     | `no_peers`, `network`                                     | `unavailable` | `check_connectivity` | Checks the internet connection                                                                       | The peer summary                                                                                 |
+| A configured port is taken                      | `storage_module`            | `port_unavailable`, `configuration`                       | the module's  | `manage`             | Changes the port in the management view                                                              | The configuration in force                                                                       |
+| The node is catching up                         | the Logos Blockchain module | *`syncing`*, `network`                                    | the module's  | `wait`               | Waits                                                                                                | The issue's message                                                                              |
+| The node stopped making progress                | the LEZ node                | *`sync_stalled`*, `internal`                              | `unavailable` | `report`             | Restarts it, and reports it if it persists                                                           | The issue's message                                                                              |
+| An RPC provider's API key is not set            | `eth_rpc_module`            | *`api_key_missing`*, `setup`                              | `unavailable` | `manage`             | Sets the key in the module's management view                                                         | The secrets the configuration schema lists, with whether each is set                             |
+| The service crashed                             | any module                  | state `failed`, with an issue of its own, `internal`      | `unavailable` | `restart`            | Restarts the service                                                                                 | The status                                                                                       |
 
 A management view needs no hint of where to start: the module it manages reports
 its own issues. The one case where the information sits elsewhere is a network
 another module needs, which only that module knows. It says so in its issue
-message and, by asking the dependency with `request_network`, puts the request
-where the dependency's operator sees it.
+message, which names the dependency.
 
 ### Presenting health and managing modules
 
@@ -832,19 +827,15 @@ zone for a LEZ node, from which it recomputes an identifier that is a hash
 rather than trust it; an RPC provider URL for an EVM chain, whose chain
 identifier can be any the provider serves; bootstrap addresses or a discovery
 tree for a peer-to-peer network. Nothing about the form is discovered at run
-time: a management view, or a consumer asking for a network, knows the module it
-calls and so what its parameters are. Credentials, such as the RPC provider's
-API key, are set apart, through `set_service_secret`.
+time: a management view knows the module it calls and so what its parameters
+are. Credentials, such as the RPC provider's API key, are set apart, through
+`set_service_secret`.
 
-A consumer does not add a network to its dependency, but it may ask for one. A
-LEZ wallet that needs a channel the LEZ node does not follow, or RLN a
-registry's zone, calls `request_network`, a user function that changes nothing:
-the dependency records the request and reports it as an issue of its own, so
-that its operator sees it wherever the dependency's health is shown, local or
-remote, and approves it with `add_network` or declines it, in the dependency's
-management view rather than the consumer's. This is the confirm-or-deny step a
-dependency on another device needs, where the consumer cannot reach its
-configuration at all.
+A consumer does not add a network to its dependency. It reports
+`dependency_network_mismatch`, naming the dependency and the network, and the
+user or the dependency's operator adds the network in the dependency's
+management view rather than the consumer's. Whether a consumer may also ask the
+operator for it is an [open question](#open-network-requests).
 
 ### Starting on load
 
@@ -959,19 +950,17 @@ Every function belongs to one of three categories, each its own interface
 contract, so a deployer grants a category as a whole or any single function in
 it ([#39](#f-39)):
 
-- **User** (`core_status`): the status, its change event, the network check, and
-  the network request. Every application and consumer module needs it; it
-  discloses nothing a user of the service should not see, counts rather than
-  peer addresses and no external address, and changes nothing: a network request
-  waits for the operator.
+- **User** (`core_status`): the status, its change event, and the network check.
+  Every application and consumer module needs it; it discloses nothing a user of
+  the service should not see, counts rather than peer addresses and no external
+  address, and changes nothing.
 - **Operations** (`core_operations`): the peer list, which holds other
   operators' addresses, and the configuration schema and value, which hold this
   device's. They change nothing, and a deployer grants them to its monitoring
   and settings views.
 - **Administrative** (`core_admin`): changing the configuration, setting a
-  secret, adding or switching networks or declining a request for one,
-  restarting the service, and resetting its data. They are for the device's
-  operator alone.
+  secret, adding or switching networks, restarting the service, and resetting
+  its data. They are for the device's operator alone.
 
 This is the split [RFP-027](./RFP-027-lez-node-api.md) makes for the LEZ node,
 and that `logos-peering` makes for its own management methods, read-only for a
@@ -1047,6 +1036,12 @@ What this RFP leaves for the core module and Logos Core maintainers to settle:
   presets, as proposed here, or delivery naming the registries it uses in each
   call.
 - **Default ports** ([#20](#f-20)): the allocation across core modules.
+- <a id="open-network-requests"></a>**A consumer asking for a network**
+  ([#36](#f-36)): whether a consumer may ask its dependency's operator for a
+  network it needs, such as RLN asking a remote LEZ node for a registry's zone,
+  as an issue on the dependency that its operator approves or declines. Left out
+  for now: the consumer's `dependency_network_mismatch` says which network it
+  needs and names the dependency.
 - <a id="open-second-listening-ports"></a>**Second listening ports**
   ([A1](#a1-a-core-module-runs-one-service-and-the-standard-describes-that-service),
   [#18](#f-18)): the common configuration has one listening port, because a
@@ -1148,9 +1143,8 @@ core.issue = {
     code: core.issue_code,
     class: core.issue_class,
     action: core.action,
-    ; what the issue does to the service's health (#5); "none" for a notice
-    ; that leaves it as it is, such as a network request
-    impact: "none" / "degraded" / "unavailable",
+    ; what the issue does to the service's health (#5)
+    impact: "degraded" / "unavailable",
     message: tstr .size (1..512),
     ; present when `class` is "dependency"
     ? dependency: core.module_name,
@@ -1286,12 +1280,11 @@ networks it serves.
 5. <a id="f-5"></a>Health MUST follow from the state and the issues:
    `unavailable` when the state is other than `running`, or an issue whose
    impact is `unavailable` is in force; `degraded` when an issue whose impact is
-   `degraded` is in force; and `ok` otherwise, an issue whose impact is `none`
-   leaving health as it is. A caller reads why from the issues: `degraded`
-   because of a `network` issue, or `unavailable` because of a `setup` one. The
-   module MUST NOT report `ok` while its service cannot perform its main
-   function. Today the delivery module reports RLN as `Ready` when no membership
-   exists, and sends then fail
+   `degraded` is in force; and `ok` otherwise. A caller reads why from the
+   issues: `degraded` because of a `network` issue, or `unavailable` because of
+   a `setup` one. The module MUST NOT report `ok` while its service cannot
+   perform its main function. Today the delivery module reports RLN as `Ready`
+   when no membership exists, and sends then fail
    ([`logos-delivery-module` `docs/pages/rln.md:69-73`](https://github.com/logos-co/logos-delivery-module/blob/7e380543e7d491719ca9f2c329290dd7c22eb13e/docs/pages/rln.md#L69-L73)),
    and the chat module's `health()` returns true whatever its state
    ([`logos-chat-module` `rust-lib/chat_module.lidl:166-169`](https://github.com/logos-co/logos-chat-module/blob/1e47ddce843b5ff387c4c441d432803ba34c5f20/rust-lib/chat_module.lidl#L166-L169)).
@@ -1315,7 +1308,6 @@ networks it serves.
 | `port_unavailable`            | `configuration` | `manage`             | module's      | a configured port could not be bound                                                                                                                                                                                             |
 | `dependency_unhealthy`        | `dependency`    | `manage`             | module's      | a dependency the service uses reports an issue that keeps this service from working; Logos Core, not the module, reports a dependency that is not loaded or not running ([A7](#a7-logos-core-knows-what-each-module-depends-on)) |
 | `dependency_network_mismatch` | `dependency`    | `manage`             | module's      | a dependency does not serve a network the service needs of it; the message says which, and whether the dependency could add it, switch to it, never serves it, or cannot tell yet ([#36](#f-36))                                 |
-| `network_requested`           | `configuration` | `manage`             | `none`        | a consumer asked the service for a network ([#14](#f-14))                                                                                                                                                                        |
 
 Where the impact is the module's, it documents which applies.
 
@@ -1423,36 +1415,6 @@ core_admin.switch_network_response = {
 
 Replaces the networks the service serves.
 
-```cddl
-core_status.request_network_request = {
-    network: core.network_spec,
-}
-
-core_status.request_network_response = {
-    result: "already_served" /
-        "requested" /
-        "unsupported",
-} / {
-    error: core.error,
-}
-```
-
-Asks the dependency's operator to add a network, changing nothing until they do.
-
-```cddl
-core_admin.decline_network_request = {
-    network: core.network_id,
-}
-
-core_admin.decline_network_response = {
-    result: "declined" / "not_requested",
-} / {
-    error: core.error,
-}
-```
-
-Declines a network request, removing its issue.
-
 11. <a id="f-11"></a>The status MUST list every network the service serves, each
     with its identifier and the Logos network name it was configured from where
     it has one. A LEZ zone's identifier already commits to the Logos Blockchain
@@ -1535,15 +1497,7 @@ Declines a network request, removing its issue.
     parameters, but set through `set_service_secret` ([#32](#f-32)). A LEZ node
     that follows several zones, as the current draft of
     [RFP-027](./RFP-027-lez-node-api.md) proposes, maps `add_network` onto
-    following a zone. `request_network` MUST change nothing the service serves:
-    for a network it can serve, it MUST record the request, answer `requested`,
-    and report a `network_requested` issue whose message says which network was
-    asked for and by which module, until the operator adds or switches to the
-    network, or declines it with `decline_network`, either of which removes the
-    issue. It MUST answer `already_served` for a network it serves and
-    `unsupported` for one it cannot serve. Adding or switching a network is the
-    operator's decision, made with the context only they have; the request only
-    tells them it is wanted.
+    following a zone.
 
 ##### Peers
 
@@ -1905,27 +1859,22 @@ runs in the same runtime or in a paired one
     the calls of `chat_ui`, `storage_ui`, `blockchain_ui`, and `lez_explorer_ui`
     that start the module they display. An application MAY change a module's
     configuration through `core_admin`, when a deployer grants it, as an
-    operator's view does, local or remote. A module MAY ask its dependency for a
-    network with `request_network` ([#14](#f-14)), which changes nothing until
-    the dependency's operator adds it.
+    operator's view does, local or remote.
 36. <a id="f-36"></a>A module that depends on a core module serving a network
     MUST check, with `check_network`, that the dependency serves each network it
     needs of it, when it first reaches the dependency and whenever the
     dependency's status reports a change of networks. A result other than
     `served` MUST be reported as `dependency_network_mismatch` ([#7](#f-7)),
     naming the dependency, with a message saying which network the module needs
-    and what the check answered; for `addable` or `switch_required`, the module
-    MAY also ask the dependency for the network with `request_network`
-    ([#14](#f-14)), so that the dependency's operator sees the request among the
-    dependency's own issues; one that leaves the consumer unable to do its work
-    keeps its health from being `ok`. A module MUST ship the network identifiers
-    it expects of each dependency for each Logos network it supports. A module
-    that chooses its networks per operation, as a cross-chain module chooses the
-    chains of a swap, MAY check when the operation needs the network, and MUST
-    report issues only for the networks it currently needs. A module MUST NOT
-    add, switch, or otherwise reconfigure its dependency's networks itself
-    ([#35](#f-35)); it only checks and asks. Today `chat_module` cannot tell
-    which network a delivery node it did not create is on
+    and what the check answered; one that leaves the consumer unable to do its
+    work keeps its health from being `ok`. A module MUST ship the network
+    identifiers it expects of each dependency for each Logos network it
+    supports. A module that chooses its networks per operation, as a cross-chain
+    module chooses the chains of a swap, MAY check when the operation needs the
+    network, and MUST report issues only for the networks it currently needs. A
+    module MUST NOT add, switch, or otherwise reconfigure its dependency's
+    networks itself ([#35](#f-35)); it only checks and asks. Today `chat_module`
+    cannot tell which network a delivery node it did not create is on
     ([`logos-chat-module` `rust-lib/chat_module.lidl:86-92`](https://github.com/logos-co/logos-chat-module/blob/1e47ddce843b5ff387c4c441d432803ba34c5f20/rust-lib/chat_module.lidl#L86-L92)),
     and `rln_lez_module`'s refusal to re-point a wallet at another network is
     the only such check in the messaging stack.
@@ -1962,11 +1911,11 @@ Where today's Logos Core falls short of that, the requirement says so.
 
 39. <a id="f-39"></a>Every function of the standard MUST belong to the category
     of its contract ([Function categories](#function-categories)): the user
-    category holds `service_status`, `service_status_changed`, `check_network`,
-    and `request_network`; the operations category `service_peers`,
+    category holds `service_status`, `service_status_changed`, and
+    `check_network`; the operations category `service_peers`,
     `service_config_schema`, `service_config`, and `service_config_changed`; and
     the administrative category `set_service_config`, `set_service_secret`,
-    `add_network`, `switch_network`, `decline_network`, `restart_service`, and
+    `add_network`, `switch_network`, `restart_service`, and
     `reset_service_data`. The three contracts are separate so that a deployer
     grants each as a whole, as the specification requires of a separately
     visible subset of a contract
@@ -2045,10 +1994,9 @@ Where today's Logos Core falls short of that, the requirement says so.
    status answers in every state; health follows the issues; a status change
    emits its event; `check_network` answers each result that applies to the
    module; `add_network` and `switch_network`, where implemented, apply a list
-   whole or refuse it whole, and where not, refuse every call; `request_network`
-   changes nothing, raises its issue, and is cleared by adding or declining; a
-   live and a restart field are applied as [#29](#f-29) requires; an invalid
-   value is refused and changes nothing; the configuration survives a reload.
+   whole or refuse it whole, and where not, refuse every call; a live and a
+   restart field are applied as [#29](#f-29) requires; an invalid value is
+   refused and changes nothing; the configuration survives a reload.
 3. <a id="sup-3"></a>Each module's tests MUST cover every issue it can report,
    and a consumer module's tests MUST cover its dependency unhealthy, on a
    network it could add, on one it could only switch to, and on one it never
