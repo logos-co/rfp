@@ -522,22 +522,22 @@ If the user holds no RLN membership, delivery reports RLN ready and sends fail
    identifier of each registry's zone and the zone as its parameters. If the
    node does not follow the zone, because the user's LEZ node runs on a
    Raspberry Pi with other zones configured, the answer is `addable`, and RLN
-   reports `dependency_network_not_added`, class `dependency`, action `manage`,
-   naming the LEZ node module, the network, and the zone. RLN asks the node for
-   the zone with `request_network`, which changes nothing on the node: the node
-   reports a `network_requested` issue, which Basecamp shows for the node, local
-   or remote, and its operator opens the LEZ node's management view, not the RLN
-   or chat one, and approves it with `add_network` or declines it. Had the node
-   read another Logos Blockchain network, the answer would be `switch_required`
-   and the issue `dependency_other_network`. RLN does not try to configure the
-   LEZ node.
+   reports `dependency_network_mismatch`, class `dependency`, action `manage`,
+   naming the LEZ node module, with a message saying which zone it needs. RLN
+   asks the node for the zone with `request_network`, which changes nothing on
+   the node: the node reports a `network_requested` issue, which Basecamp shows
+   for the node, local or remote, and its operator opens the LEZ node's
+   management view, not the RLN or chat one, and approves it with `add_network`
+   or declines it. Had the node read another Logos Blockchain network, the
+   answer would be `switch_required`, with the same issue. RLN does not try to
+   configure the LEZ node.
 3. If the user holds no membership, RLN reports a `setup` issue with the topic
    `membership`, so the management view the user opens for RLN goes straight to
    it. Delivery reports a `dependency` issue naming RLN, and its sends fail with
    an error carrying the RLN issue code ([#39](#f-39)).
 4. The chat module checks that the delivery module serves the delivery network
-   of `logos.test`, and reports `dependency_other_network` if it does not. The
-   chat app reads the chat module's status and, following the `dependency`
+   of `logos.test`, and reports `dependency_network_mismatch` if it does not.
+   The chat app reads the chat module's status and, following the `dependency`
    issues down, shows the user one message: finish setting up RLN, with a button
    that opens the membership view.
 5. An operator who wants the delivery node to accept incoming connections reads
@@ -578,8 +578,8 @@ as `membership` or `ports`. The Bitcoin, Monero, and Zcash wallets already hand
 a user over to the node app this way, with an intent such as
 `bitcoin.node.configure`
 ([Appendix, section 2.3](../appendix/core-module-patterns.md#23-who-starts-and-configures-whom)).
-`blocking` says whether the service's main function is unavailable while the
-issue lasts.
+`impact` says what the issue does to the service's health: `degraded` while the
+service still does its main work, `unavailable` while it cannot.
 
 - **EVM modules**: `eth_rpc_module`'s verified proxy status, whose closed sets
   of `state` and `action` (`none`, `wait`, `install_or_load`,
@@ -904,9 +904,7 @@ the draft's `get_configuration`, `update_configuration`, and
 `apply_configuration`. Once Logos Core implements them, should the module's
 methods give way to Runtime Control, with the module declaring its schema as its
 configuration schema binding and implementing the apply hook, or remain as the
-module-level view of them? The Logos Core maintainers are asked to decide; the
-design decision log records the mapping either way (Supportability
-[#7](#sup-7)).
+module-level view of them? The Logos Core maintainers are asked to decide.
 
 <a id="open-config-intent"></a>**Open question: why the runtime holds
 configuration.** The draft states that the runtime owns each module instance's
@@ -1051,8 +1049,9 @@ own, since an interface reaches another document's types only through one
 ; -- identifiers and values --
 ; milliseconds since the Unix epoch
 core.timestamp = uint64
-; a module's flat runtime module name
-core.module_name = tstr .size (1..64)
+; a module's runtime name, as Logos Core defines it: [a-z][a-z0-9_]*, at
+; most 64 bytes (spec-module-runtime.md, section 1.3)
+core.module_name = logos.runtime.module_name
 ; a network's identifier (#13): for a blockchain, its CAIP-2 chain
 ; identifier, a namespace of 3 to 8 characters from [-a-z0-9], ":", and a
 ; reference of 1 to 32 characters from [-_a-zA-Z0-9]; for any other network,
@@ -1068,7 +1067,6 @@ core.service_state =
     "starting" /
     "running" /
     "restarting" /
-    "stopping" /
     "disabled" /
     "failed"
 
@@ -1081,8 +1079,6 @@ core.service_status = {
     networks: [* core.network],
     ? p2p: core.p2p_summary,
     ? sync: core.sync_summary,
-    ; when `state` last changed
-    since: core.timestamp,
     ; increases by one with every change to this record
     revision: uint64,
 }
@@ -1106,18 +1102,13 @@ core.issue = {
     code: core.issue_code,
     class: core.issue_class,
     action: core.action,
-    blocking: bool,
+    ; what the issue does to the service's health (#5)
+    impact: "degraded" / "unavailable",
     message: tstr .size (1..512),
-    since: core.timestamp,
     ; where a management view opens, when `action` is "manage"
     ? manage_topic: tstr .size (1..64),
-    ; the network a dependency issue is about, and its parameters, so a
-    ; management view can add or switch to it (#37)
-    ? network: core.network_spec,
     ; present when `class` is "dependency"
     ? dependency: core.module_name,
-    ; the consumer that asked, for `network_requested` (#15)
-    ? requester: core.module_name,
 }
 
 ; -- networks --
@@ -1155,14 +1146,6 @@ core.p2p_summary = {
     outbound_peers: uint32,
     reachability: "public" / "private" / "unknown",
     port_mapping: "mapped" / "failed" / "disabled",
-    listening: [* core.listen_port],
-}
-
-core.listen_port = {
-    name: tstr .size (1..32),
-    protocol: "tcp" / "udp",
-    port: uint .size 2,
-    bound: bool,
 }
 
 ; -- following a chain --
@@ -1263,30 +1246,32 @@ networks it serves.
     state of the service; its health; every issue in force; the networks it
     serves ([#12](#f-12)); for a module running a peer-to-peer node, the peer
     summary ([#9](#f-9)); for a module following a chain, the sync summary
-    ([#10](#f-10)); when the state last changed; and a revision that increases
-    with every change to the record.
+    ([#10](#f-10)); and a revision that increases with every change to the
+    record. When a state began or an issue arose is for the caller to track
+    ([The status is now; history is the caller's](#the-status-is-now-history-is-the-callers)).
 
 04. <a id="f-4"></a>The state MUST be one of: `starting`, from load until the
     service runs; `running`; `restarting`, while it restarts to apply a
-    configuration ([#30](#f-30)) or on request ([#34](#f-34)); `stopping`, while
-    the module unloads; `disabled`, while the common `enabled` setting is false
-    ([#27](#f-27)); and `failed`, when the service has stopped on an error it
-    cannot recover from without a restart. A module whose service needs a user
-    to set it up is `running`, with a `setup` issue ([#27](#f-27)).
+    configuration ([#30](#f-30)) or on request ([#34](#f-34)); `disabled`, while
+    the common `enabled` setting is false ([#27](#f-27)); and `failed`, when the
+    service has stopped on an error it cannot recover from without a restart. A
+    module whose service needs a user to set it up is `running`, with a `setup`
+    issue ([#27](#f-27)).
 
 05. <a id="f-5"></a>Health MUST follow from the state and the issues: `ok` when
     the state is `running` and no issue is in force; `unavailable` when the
-    state is other than `running`, or a blocking issue is in force; and
-    `degraded` otherwise. The module MUST NOT report `ok` while its service
-    cannot perform its main function. Today the delivery module reports RLN as
-    `Ready` when no membership exists, and sends then fail
+    state is other than `running`, or an issue whose impact is `unavailable` is
+    in force; and `degraded` otherwise. A caller reads why from the issues:
+    `degraded` because of a `network` issue, or `unavailable` because of a
+    `setup` one. The module MUST NOT report `ok` while its service cannot
+    perform its main function. Today the delivery module reports RLN as `Ready`
+    when no membership exists, and sends then fail
     ([`logos-delivery-module` `docs/pages/rln.md:69-73`](https://github.com/logos-co/logos-delivery-module/blob/7e380543e7d491719ca9f2c329290dd7c22eb13e/docs/pages/rln.md#L69-L73)),
     and the chat module's `health()` returns true whatever its state
     ([`logos-chat-module` `rust-lib/chat_module.lidl:166-169`](https://github.com/logos-co/logos-chat-module/blob/1e47ddce843b5ff387c4c441d432803ba34c5f20/rust-lib/chat_module.lidl#L166-L169)).
 
 06. <a id="f-6"></a>Each issue MUST carry its code, its class, the action a user
-    takes, whether it is blocking, a message a user can read, and when it arose,
-    as defined in
+    takes, its impact on health, and a message a user can read, as defined in
     [What a user does about an issue](#what-a-user-does-about-an-issue). An
     issue whose action is `manage` MAY carry a topic, documented by the module,
     at which a management view opens; it MUST NOT name the view. An issue of
@@ -1298,31 +1283,28 @@ networks it serves.
     apply to its service, with these codes, classes, and actions, so that the
     same condition reads the same in every module:
 
-    | Code                             | Class           | Action               | Condition                                                                                      |
-    | -------------------------------- | --------------- | -------------------- | ---------------------------------------------------------------------------------------------- |
-    | `service_disabled`               | `configuration` | `manage`             | `enabled` is false ([#27](#f-27))                                                              |
-    | `no_peers`                       | `network`       | `check_connectivity` | the node has no peer on the network it serves                                                  |
-    | `few_peers`                      | `network`       | `check_connectivity` | the node has fewer peers than it needs to work fully, a threshold the module documents         |
-    | `not_reachable`                  | `network`       | `manage`             | other nodes cannot open a connection to this one ([#9](#f-9))                                  |
-    | `port_unavailable`               | `configuration` | `manage`             | a configured port could not be bound                                                           |
-    | `syncing`                        | `network`       | `wait`               | the service is catching up with its chain ([#10](#f-10))                                       |
-    | `sync_stalled`                   | `internal`      | `report`             | the service has stopped making progress on its chain                                           |
-    | `dependency_unavailable`         | `dependency`    | `manage`             | a required dependency is not loaded, not running, or unhealthy                                 |
-    | `dependency_network_not_added`   | `dependency`    | `manage`             | a dependency could serve a network needed alongside its own, and does not ([#37](#f-37))       |
-    | `dependency_other_network`       | `dependency`    | `manage`             | a dependency could serve a network needed only by switching from its own ([#37](#f-37))        |
-    | `dependency_unsupported_network` | `dependency`    | `report`             | a dependency never serves a network needed ([#37](#f-37))                                      |
-    | `dependency_network_unknown`     | `dependency`    | `wait`               | a dependency cannot yet tell whether it serves a network needed ([#37](#f-37))                 |
-    | `network_requested`              | `configuration` | `manage`             | a consumer asked the service to add a network ([#15](#f-15)), with its manage topic `networks` |
+    | Code                          | Class           | Action               | Impact        | Condition                                                                                                                                                                                        |
+    | ----------------------------- | --------------- | -------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+    | `service_disabled`            | `configuration` | `manage`             | `unavailable` | `enabled` is false ([#27](#f-27))                                                                                                                                                                |
+    | `no_peers`                    | `network`       | `check_connectivity` | `unavailable` | the node has no peer on the network it serves                                                                                                                                                    |
+    | `few_peers`                   | `network`       | `check_connectivity` | `degraded`    | the node has fewer peers than it needs to work fully, a threshold the module documents                                                                                                           |
+    | `not_reachable`               | `network`       | `manage`             | `degraded`    | other nodes cannot open a connection to this one ([#9](#f-9))                                                                                                                                    |
+    | `port_unavailable`            | `configuration` | `manage`             | module's      | a configured port could not be bound                                                                                                                                                             |
+    | `syncing`                     | `network`       | `wait`               | module's      | the service is catching up with its chain ([#10](#f-10))                                                                                                                                         |
+    | `sync_stalled`                | `internal`      | `report`             | `unavailable` | the service has stopped making progress on its chain                                                                                                                                             |
+    | `dependency_unavailable`      | `dependency`    | `manage`             | module's      | a dependency the service uses is not loaded, not running, or unhealthy                                                                                                                           |
+    | `dependency_network_mismatch` | `dependency`    | `manage`             | module's      | a dependency does not serve a network the service needs of it; the message says which, and whether the dependency could add it, switch to it, never serves it, or cannot tell yet ([#37](#f-37)) |
+    | `network_requested`           | `configuration` | `manage`             | `degraded`    | a consumer asked the service for a network ([#15](#f-15)), with its manage topic `networks`                                                                                                      |
 
-    Whether `syncing` and `few_peers` are blocking is the module's to document.
+    Where the impact is the module's, it documents which applies.
 
 08. <a id="f-8"></a>Every other condition the module reports MUST use a code of
     its own, and the documentation MUST list every code the module can report,
-    with its class, action, whether it is blocking, and its management topic. A
-    code MUST NOT change meaning between releases. The conditions the module
-    detects today MUST be reported as issues rather than only logged or left to
-    a caller to infer: among them, the RLN module's membership and keystore
-    states as `setup` issues
+    with its class, action, impact, and management topic. A code MUST NOT change
+    meaning between releases. The conditions the module detects today MUST be
+    reported as issues rather than only logged or left to a caller to infer:
+    among them, the RLN module's membership and keystore states as `setup`
+    issues
     ([`logos-rln-module` `rust-lib/rln_module.lidl:218-260`](https://github.com/logos-co/logos-rln-module/blob/30155f96883444a3268df75715a6408dc614e50b/rust-lib/rln_module.lidl#L218-L260)),
     the delivery library's missing reachable address, which it only logs
     ([`logos-delivery` `logos_delivery/waku/waku.nim:389-400`](https://github.com/logos-messaging/logos-delivery/blob/e5c1cf344b981a477f54e9f878fd3939bc6d4aad/logos_delivery/waku/waku.nim#L389-L400)),
@@ -1336,10 +1318,10 @@ networks it serves.
     status from its peers today; its inbound and outbound peer counts; whether
     other nodes can reach it, `public`, `private`, or `unknown`, from a
     reachability check such as AutoNAT, which the delivery and storage libraries
-    both run; whether port mapping succeeded; and each port it listens on, with
-    whether it is bound. When reachability is `private`, the module MUST report
-    `not_reachable`. Only the storage module reports reachability today, inside
-    `debug()`, and no module reports inbound peers but `monerod_module`
+    both run; and whether port mapping succeeded. When reachability is
+    `private`, the module MUST report `not_reachable`. Only the storage module
+    reports reachability today, inside `debug()`, and no module reports inbound
+    peers but `monerod_module`
     ([Appendix, sections 4.2](../appendix/core-module-patterns.md#42-peers-and-connectivity)
     and [4.3](../appendix/core-module-patterns.md#43-inbound-reachability)).
 
@@ -1416,13 +1398,10 @@ Adds networks to those the service serves, alongside them.
 ```cddl
 core_admin.switch_network_request = {
     networks: [* core.network_spec],
-    ; whether the module may restart its service to switch; "never" when
-    ; absent
-    ? restart: "never" / "if_needed",
 }
 
 core_admin.switch_network_response = {
-    result: "switched" / "switched_with_restart" / "staged",
+    result: "switched" / "staged",
     networks: [* core.network],
 } / {
     error: core.error,
@@ -1440,7 +1419,6 @@ core_status.request_network_request = {
 core_status.request_network_response = {
     result: "already_served" /
         "requested" /
-        "declined" /
         "unsupported",
 } / {
     error: core.error,
@@ -1535,24 +1513,23 @@ Declines a network request, removing its issue.
     disturbing the networks it serves, or add none and name those it refused,
     and MUST treat a network it already serves as added. `switch_network` MUST
     replace the networks the service serves with those listed, or change nothing
-    and name those it refused; it MUST restart the service to do so only when
-    the caller allows it, and otherwise stage the change, as [#30](#f-30)
-    requires of a configuration value. Networks added or switched to MUST be
-    part of the configuration in force, and survive a restart. A credential a
-    network needs, such as an RPC provider's API key, MUST NOT be passed in the
-    parameters, but set through `set_service_secret` ([#33](#f-33)). A LEZ node
-    that follows several zones, as the current draft of
-    [RFP-027](./RFP-027-lez-node-api.md) proposes, maps `add_network` onto
+    and name those it refused; when it cannot switch without restarting the
+    service, it MUST stage the change and answer `staged`, for the operator to
+    apply with `restart_service` ([#34](#f-34)). Networks added or switched to
+    MUST be part of the configuration in force, and survive a restart. A
+    credential a network needs, such as an RPC provider's API key, MUST NOT be
+    passed in the parameters, but set through `set_service_secret`
+    ([#33](#f-33)). A LEZ node that follows several zones, as the current draft
+    of [RFP-027](./RFP-027-lez-node-api.md) proposes, maps `add_network` onto
     following a zone. `request_network` MUST change nothing the service serves:
     for a network it can serve, it MUST record the request, answer `requested`,
-    and report a `network_requested` issue naming the network, its parameters,
-    and the module that asked, until the operator adds or switches to the
-    network, which removes the issue, or declines it with `decline_network`. It
-    MUST answer `already_served` for a network it serves, `unsupported` for one
-    it cannot serve, and `declined` for one its operator declined, until the
-    operator adds it or resets the service's data. The module MUST keep one
-    request per network, and at most a number of requests its documentation
-    states, refusing others with an error of its own.
+    and report a `network_requested` issue whose message says which network was
+    asked for and by which module, until the operator adds or switches to the
+    network, or declines it with `decline_network`, either of which removes the
+    issue. It MUST answer `already_served` for a network it serves and
+    `unsupported` for one it cannot serve. Adding or switching a network is the
+    operator's decision, made with the context only they have; the request only
+    tells them it is wanted.
 
 ##### Peers
 
@@ -1611,7 +1588,8 @@ core_operations.service_config_schema_request = {}
 core_operations.service_config_schema_response = {
     ; the CDDL document of the module's own fields
     schema: tstr .size (1..262144),
-    networks: [* core.network_preset],
+    ; the Logos networks the module ships settings for (#20)
+    networks: [* core.network_name],
     default_network: core.network_name,
     ; the secrets the module takes, and whether each is set (#33)
     secrets: [* core.secret_slot],
@@ -1622,28 +1600,21 @@ core_operations.service_config_schema_response = {
     error: core.error,
 }
 
-core.network_preset = {
-    name: core.network_name,
-    networks: [* core.network],
-}
 ```
 
 Returns what the module's configuration can hold, and the networks it ships.
 
 17. <a id="f-17"></a>`service_config_schema` MUST return the CDDL schema of the
-    module's own fields, each Logos network the module ships settings for with
-    the network identifiers it serves on it, the default network, and the
-    secrets it takes ([#33](#f-33)), and MUST answer in every state, before any
-    configuration has been set. Today the delivery module's
-    `getAvailableConfigs` fails until `createNode` has accepted a configuration
+    module's own fields, the Logos networks the module ships settings for, the
+    default network, and the secrets it takes ([#33](#f-33)), and MUST answer in
+    every state, before any configuration has been set. Today the delivery
+    module's `getAvailableConfigs` fails until `createNode` has accepted a
+    configuration
     ([`logos-delivery-module` `src/delivery_module_plugin.cpp:1437-1454`](https://github.com/logos-co/logos-delivery-module/blob/7e380543e7d491719ca9f2c329290dd7c22eb13e/src/delivery_module_plugin.cpp#L1437-L1454)),
     and no other module lists its networks.
 18. <a id="f-18"></a>The module MUST apply every field it can while its service
-    runs, and MUST list as restart fields only those it cannot. The
-    documentation MUST give, for every field, its type, unit, default, the value
-    each shipped network gives it, and whether a change applies live or by
-    restarting the service. Today no module applies a change in place but the
-    storage module's log level
+    runs, and MUST list as restart fields only those it cannot. Today no module
+    applies a change in place but the storage module's log level
     ([Appendix, section 3.3](../appendix/core-module-patterns.md#33-changing-configuration-while-running)).
 19. <a id="f-19"></a>The module MUST take the common fields of
     `core.common_config` where they apply to its service, with the names, types,
@@ -1774,8 +1745,6 @@ Signals that the configuration in force or staged has changed.
 _interface = "core_admin"
 
 core_admin.set_service_config_request = {
-    ; the revision the new value was made from
-    revision: uint64,
     config: core.config,
     ; whether the module may restart its service to apply the value;
     ; "never" when absent
@@ -1802,12 +1771,9 @@ Replaces the configuration, and applies it as far as the caller allows.
     the value staged, if any; which fields hold their default; and the revision.
     It MUST answer in every state.
 29. <a id="f-29"></a>`set_service_config` MUST take a whole value, never a
-    patch, and the revision it was made from, and MUST refuse, with an error of
-    its own and without changing anything, a value made from a revision other
-    than the current one, so that two operators never overwrite each other's
-    change unseen. It MUST refuse a value that does not meet the schema, names a
-    network the module does not ship, or sets a field the module cannot accept,
-    naming each field it refused, and change nothing.
+    patch. It MUST refuse a value that does not meet the schema, names a network
+    the module does not ship, or sets a field the module cannot accept, naming
+    each field it refused, and change nothing.
 30. <a id="f-30"></a>A value that changes no restart field MUST be applied while
     the service runs and answered `applied`. A value that changes a restart
     field MUST, when the caller allows a restart, be applied by restarting the
@@ -1836,9 +1802,6 @@ core.secret_name = tstr .size (1..64)
 
 core.secret_slot = {
     name: core.secret_name,
-    description: tstr .size (1..256),
-    ; the network the secret is for, such as the chain an RPC provider serves
-    ? network: core.network_id,
     set: bool,
 }
 
@@ -1934,22 +1897,20 @@ runs in the same runtime or in a paired one
     MUST check, with `check_network`, that the dependency serves each network it
     needs of it, when it first reaches the dependency and whenever the
     dependency's status reports a change of networks. A result other than
-    `served` MUST be reported as the issue [#7](#f-7) gives it, naming the
-    dependency, the network, and its parameters, so that a management view of
-    the dependency can add or switch to it
-    ([A7](#a7-logos-core-knows-what-each-module-depends-on)); for `addable` or
-    `switch_required`, the module MAY also ask the dependency for the network
-    with `request_network` ([#15](#f-15)), so that the dependency's operator
-    sees the request among the dependency's own issues; one that leaves the
-    consumer unable to do its work keeps its health from being `ok`. A module
-    MUST ship the network identifiers it expects of each dependency for each
-    Logos network it supports. A module that chooses its networks per operation,
-    as a cross-chain module chooses the chains of a swap, MAY check when the
-    operation needs the network, and MUST report issues only for the networks it
-    currently needs. A module MUST NOT add, switch, or otherwise reconfigure its
-    dependency's networks itself ([#36](#f-36)); it only checks and asks. Today
-    `chat_module` cannot tell which network a delivery node it did not create is
-    on
+    `served` MUST be reported as `dependency_network_mismatch` ([#7](#f-7)),
+    naming the dependency, with a message saying which network the module needs
+    and what the check answered; for `addable` or `switch_required`, the module
+    MAY also ask the dependency for the network with `request_network`
+    ([#15](#f-15)), so that the dependency's operator sees the request among the
+    dependency's own issues; one that leaves the consumer unable to do its work
+    keeps its health from being `ok`. A module MUST ship the network identifiers
+    it expects of each dependency for each Logos network it supports. A module
+    that chooses its networks per operation, as a cross-chain module chooses the
+    chains of a swap, MAY check when the operation needs the network, and MUST
+    report issues only for the networks it currently needs. A module MUST NOT
+    add, switch, or otherwise reconfigure its dependency's networks itself
+    ([#36](#f-36)); it only checks and asks. Today `chat_module` cannot tell
+    which network a delivery node it did not create is on
     ([`logos-chat-module` `rust-lib/chat_module.lidl:86-92`](https://github.com/logos-co/logos-chat-module/blob/1e47ddce843b5ff387c4c441d432803ba34c5f20/rust-lib/chat_module.lidl#L86-L92)),
     and `rln_lez_module`'s refusal to re-point a wallet at another network is
     the only such check in the messaging stack.
@@ -2012,14 +1973,9 @@ Where today's Logos Core falls short of that, the requirement says so.
    implements the standard, its CDDL module schema declaring the three contracts
    in `_implements`, with the configuration schema of its own fields.
 2. <a id="use-2"></a>Every function of the standard MUST be callable through
-   `logosctl` on every module that implements it, and the documentation MUST
-   give a working `logosctl` invocation of each, with an example response,
-   including: reading the status of a module that is starting, running with a
-   `setup` issue, and disabled; checking a network served, one addable, one that
-   needs a switch, and one unsupported; adding a network; reading the
-   configuration schema and value; changing a live field, changing a restart
-   field with and without a restart allowed; and restarting the service. The
-   documentation MUST state how a caller reads and writes the module's own
+   `logosctl` on every module that implements it, and the documentation of the
+   standard MUST give a working `logosctl` invocation of each, with an example
+   response, and state how a caller reads and writes a module's own
    configuration fields, which travel as encoded bytes
    ([`core.config`](#shared-types)).
 3. <a id="use-3"></a>The delivery MUST include a guide for application
@@ -2036,9 +1992,6 @@ Where today's Logos Core falls short of that, the requirement says so.
    it, say what is wrong in the terms of the service rather than of its
    implementation, and be accompanied in the documentation by what the user does
    about it.
-6. <a id="use-6"></a>Every `logosctl` invocation in the documentation MUST run
-   as a doctest in CI, so the documented commands cannot drift from the modules,
-   as the delivery and storage modules run theirs.
 
 #### Reliability
 
@@ -2062,11 +2015,6 @@ Where today's Logos Core falls short of that, the requirement says so.
 1. <a id="perf-1"></a>`service_status` and `check_network` MUST answer within a
    bound the documentation states, measured on stated hardware, in every state
    of the service, including while it starts, restarts, or is busy.
-2. <a id="perf-2"></a>The documentation MUST state, for each module, the time
-   from load to `running` on its default configuration with an empty store, and
-   with a store already synced, on stated hardware and connection.
-3. <a id="perf-3"></a>The documentation MUST state the time each restart field
-   takes to apply, from `set_service_config` to the service running again.
 
 #### Supportability
 
@@ -2082,18 +2030,15 @@ Where today's Logos Core falls short of that, the requirement says so.
    module; `add_network` and `switch_network`, where implemented, apply a list
    whole or refuse it whole, and where not, refuse every call; `request_network`
    changes nothing, raises its issue, and is cleared by adding or declining; a
-   live and a restart field are applied as [#30](#f-30) requires; a stale
-   revision and an invalid value are refused and change nothing; the
-   configuration survives a reload; and `enabled` false disables the service.
+   live and a restart field are applied as [#30](#f-30) requires; an invalid
+   value is refused and changes nothing; the configuration survives a reload;
+   and `enabled` false disables the service.
 3. <a id="sup-3"></a>Each module's tests MUST cover every issue it can report,
    and a consumer module's tests MUST cover its dependency missing, unhealthy,
    on a network it could add, on one it could only switch to, and on one it
    never serves, with the dependency in the same runtime and, once Logos Core
    supports it, in a paired one.
-4. <a id="sup-4"></a>CI MUST build and test every module that implements the
-   standard and its consumers, and MUST be green on the default branch of every
-   repository the work lands in.
-5. <a id="sup-5"></a>Every consumer of a module implementing the standard that
+4. <a id="sup-4"></a>Every consumer of a module implementing the standard that
    starts or configures it today
    ([Appendix, section 2.3](../appendix/core-module-patterns.md#23-who-starts-and-configures-whom))
    MUST be changed to use the standard instead, in the same release as the
@@ -2102,17 +2047,11 @@ Where today's Logos Core falls short of that, the requirement says so.
    `start_indexer`, MUST be removed, or kept for one documented release as a
    function that changes nothing and reports success, with its removal
    announced.
-6. <a id="sup-6"></a>Each module's documentation MUST state its issue codes
+5. <a id="sup-5"></a>Each module's documentation MUST state its issue codes
    ([#8](#f-8)), its network identifiers for each Logos network ([#13](#f-13)),
    its configuration fields ([#18](#f-18)), its default ports ([#21](#f-21)),
    and its dependencies with the networks it expects of each ([#37](#f-37)).
-7. <a id="sup-7"></a>The delivery MUST include a design decision log in the
-   repository of [#1](#f-1) recording each major design decision: the context,
-   the options considered, the option chosen, and the rationale and trade-offs,
-   among them how the configuration operations map onto Logos Core's
-   ([open question](#open-config-operations)). The log MUST be current at each
-   milestone delivery.
-8. <a id="sup-8"></a>The delivery MUST include an API reference for the three
+6. <a id="sup-6"></a>The delivery MUST include an API reference for the three
    contracts, generated from their CDDL rather than maintained by hand.
 
 #### + Privacy
@@ -2198,6 +2137,17 @@ If possible.
    Core or Basecamp, for every module and every host to use, rather than by each
    module
    ([The status is now; history is the caller's](#the-status-is-now-history-is-the-callers)).
+4. <a id="soft-4"></a>A module's documentation SHOULD give, for every field of
+   its configuration, its type, unit, default, the value each shipped network
+   gives it, and whether a change applies live or by restarting the service; and
+   SHOULD give a `logosctl` example for its status in its common states, for
+   each network check result that applies to it, and for changing a live and a
+   restart field. The reference implementations SHOULD run those examples as
+   doctests in CI, as the delivery and storage modules run theirs.
+5. <a id="soft-5"></a>A module's documentation SHOULD state the time from load
+   to `running` on its default configuration, with an empty store and with one
+   already synced, and the time each restart field takes to apply, on stated
+   hardware and connection.
 
 ### Out of Scope
 
