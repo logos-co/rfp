@@ -173,21 +173,25 @@ setting becomes a list.
 
 #### A3. Logos Core will own module lifecycle and hold module configuration
 
-Logos Core will start the modules a deployment declares and restart them on
-failure through its orchestration module, as its draft specification describes.
-Under the same draft, it will also hold each module instance's configuration: it
-keeps the value, checked against a schema the module declares, and delivers it
-to the module at initialisation. A change is staged, then applied on an explicit
-request: to the running module through a hook, when the module declares live
-reconfiguration and implements that hook, and otherwise at the module's next
-start, which a configuration change never triggers. Holding the configuration is
-not deciding it: the value comes from the module's package default or from an
-authorised update, which under this standard is made by the module's management
-view, holding the administrative grant. Why the draft has the runtime hold it is
-an [open question](#open-config-intent). The standard defines what a core module
-does within that model, and what the model leaves to each module: application
-health, the configuration fields core modules share, and the network a module
-serves.
+Logos Core will start the modules a deployment declares, and restart them on
+failure, through its orchestration module, as its draft specification describes.
+
+Under the same draft, Logos Core will also hold each module's configuration:
+
+- it keeps the value, and checks it against a schema the module declares;
+- it hands the value to the module when the module starts;
+- it applies a change only when asked to: to the running module if the module
+  declares live reconfiguration and implements its hook, and otherwise at the
+  module's next start. Changing the configuration never restarts a module.
+
+Holding the configuration is not deciding it. The value comes from the module's
+package default, or from the module's management view, which holds the
+administrative grant. Why the draft has the runtime hold the configuration is an
+[open question](#open-config-intent).
+
+The standard defines what a core module does within that model, and fills in
+what the model leaves to each module: application health, the configuration
+fields core modules share, and the network a module serves.
 
 **Basis:** the draft specification
 ([`spec-module-runtime.md:171-185`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-runtime.md#L171-L185),
