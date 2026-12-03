@@ -154,8 +154,12 @@ A Logos Core deployment, a Basecamp installation or a `logosctl` daemon, runs on
 one Logos network at most, such as the Logos testnet: one delivery network, one
 storage network, and one Logos Blockchain network. A LEZ node on that network
 may follow several zones of it. A deployment may run on no Logos network at all,
-such as one that only runs a Bitcoin wallet; networks outside Logos, such as
-Bitcoin or Ethereum, are not bound by this assumption.
+such as one that only runs a Bitcoin wallet. For networks outside Logos, the
+same may or may not hold, depending on the module: a Bitcoin node serves one of
+mainnet, testnet3, or testnet4 at a time and moves between them only by
+switching, while an Ethereum module may follow several chains at once, through
+several RPC providers, and adds one alongside the others. Each module declares
+which in its ranges ([#14](#f-14)).
 
 **Basis:** the delivery and storage modules already name their networks
 `logos.test` and `logos.dev` alike, and Basecamp loads one instance of each
