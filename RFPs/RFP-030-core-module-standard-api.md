@@ -649,6 +649,66 @@ What the standard adds is that the declaration is made in the catalogue, so a
 view can be found before it is installed, and that the user chooses among
 several.
 
+### Overlap with a wallet provider standard and other calls from one UI to another
+
+The Manage action is one case of a wider pattern: a UI asks the host for "a UI
+that can do X on module Y", and the user, not the caller, decides which
+installed UI answers. Managing RLN is X = manage, Y = `rln_module`.
+
+An application that needs a transaction approved and signed is in the same
+position, one layer above the wallet module's own API
+([RFP-028](https://github.com/logos-co/rfp/blob/9f755b432f01cc99498e42e8511db2f6fef512ca/RFPs/RFP-028-lez-wallet-api.md)).
+Today each wallet UI ships its own kit for it. Evice Labs' Wallez, for example,
+gives applications a QML kit whose `provider.proposeContractCall(...)`
+([`e-wallet-kit` `Provider.qml:458-493`](https://github.com/evice-labs/e-wallet-kit/blob/8217f93680cea38319b77a2ae2347ffa5b207b05/Provider.qml#L458-L493))
+raises Wallez's approval modal
+([`e-wallet` `qml/state/ApprovalManager.qml:105-150`](https://github.com/evice-labs/e-wallet/blob/5fba9376719d472b6b6257ffe5b1c809cecf3783/qml/state/ApprovalManager.qml#L105-L150));
+on approval Wallez signs and broadcasts, and the application polls for a
+transaction hash or a rejection
+([`e-governance` `qml/state/DaoBridge.qml:160-215`](https://github.com/evice-labs/e-governance/blob/6c560a19de3bd78a9775e0df978c21dbda6ae365/qml/state/DaoBridge.qml#L160-L215)).
+The kit reaches its own wallet module by name
+([`Provider.qml:95`](https://github.com/evice-labs/e-wallet-kit/blob/8217f93680cea38319b77a2ae2347ffa5b207b05/Provider.qml#L95)),
+and its methods, statuses, and handshake are its own, so the application picks
+the wallet, not the user, and an application integrates each wallet separately.
+Ethereum solved the same problem with one provider interface that wallets
+implement, [EIP-1193](https://eips.ethereum.org/EIPS/eip-1193), and a way for an
+application to discover the installed wallets so that the user picks one,
+[EIP-6963](https://eips.ethereum.org/EIPS/eip-6963). RFP-028 needs the same: it
+requires the user's approval of a spend call, presented with what the
+transaction does
+([`RFP-028` `:476-479`](https://github.com/logos-co/rfp/blob/9f755b432f01cc99498e42e8511db2f6fef512ca/RFPs/RFP-028-lez-wallet-api.md#L476-L479)),
+lists an approval surface among its platform dependencies
+([`:666-668`](https://github.com/logos-co/rfp/blob/9f755b432f01cc99498e42e8511db2f6fef512ca/RFPs/RFP-028-lez-wallet-api.md#L666-L668)),
+and leaves open how an approval reaches the user
+([`:682-683`](https://github.com/logos-co/rfp/blob/9f755b432f01cc99498e42e8511db2f6fef512ca/RFPs/RFP-028-lez-wallet-api.md#L682-L683)).
+
+What the two share is what [pm-5](#pm-5) to [pm-8](#pm-8) define for Manage:
+
+- **A declaration in the catalogue** of what a UI can do and for which modules:
+  "manages `rln_module`", or "approves LEZ transactions".
+- **The user's choice** among the installed UIs that declare it, or one found in
+  the catalogue, with a default the user can set and reset.
+- **A hand-over of context**: the module, whether it is remote, and an issue's
+  topic for Manage; the transaction and what it does for a wallet.
+- **Grants obtained through Logos Core** by the UI that answers, approved by the
+  user.
+
+What differs is that a wallet request is a call, not a hand-over. Manage opens a
+view and expects nothing back. An application asking a wallet waits for an
+answer, approved with a transaction hash, rejected, or cancelled; can ask its
+status and cancel it; and needs the wallet to show the user faithfully what the
+request does. It must also reach a user when the caller is headless, or when the
+wallet runs on another device, which RFP-028 leaves open.
+
+The declaration and choice of a UI ([pm-5](#pm-5), [pm-6](#pm-6)) are therefore
+better defined once, keyed by what the UI can do, with manage the first such
+capability ([pm-9](#pm-9)), so that a wallet provider standard, and any other
+request from one UI to another, reuses them rather than defining its own. The
+wallet provider standard itself, its request methods, statuses, and errors,
+ideally aligned with RFP-028's method names and error categories, is not part of
+this RFP, and may suit a LIP written with the teams building wallet UIs. Where
+the shared mechanism is specified is an [open question](#open-ui-capabilities).
+
 ### Network identity and Logos networks
 
 A consumer can only check that its dependency serves the network it expects if
@@ -896,6 +956,12 @@ What this RFP leaves for the core module and Logos Core maintainers to settle:
   name tells apart testnets that successive releases of the modules join, as the
   0.4 testnet is today, and a consumer that expects one can tell a dependency on
   another.
+- <a id="open-ui-capabilities"></a>**A shared mechanism for calls from one UI to
+  another**
+  ([Overlap with a wallet provider standard](#overlap-with-a-wallet-provider-standard-and-other-calls-from-one-ui-to-another)):
+  whether the capability declaration and the user's choice of UI are specified
+  here, in the RFP this part may be extracted into, or in a LIP that both this
+  standard and a wallet provider standard use.
 - **Choosing the Logos network for a whole deployment**
   ([Platform Dependencies](#-platform-dependencies)): whether Logos Core gives a
   deployment one setting that every core module's default follows.
@@ -2020,6 +2086,11 @@ Where today's Logos Core falls short of that, the requirement says so.
    the Logos Core draft defines, and MUST NOT reach them otherwise; for a module
    in a paired runtime, the grant is that runtime's. A view without the grant
    MUST say so rather than fail silently.
+9. <a id="pm-9"></a>The declaration of [pm-5](#pm-5) and the choice of
+   [pm-6](#pm-6) SHOULD be keyed by a capability, what the UI can do, with
+   managing a module the first, so that other requests from one UI to another,
+   such as asking the user's chosen wallet to approve a transaction, reuse them
+   ([Overlap with a wallet provider standard](#overlap-with-a-wallet-provider-standard-and-other-calls-from-one-ui-to-another)).
 
 ### Soft Requirements
 
@@ -2054,6 +2125,9 @@ The following are explicitly excluded from this RFP:
   existing applications, changed only as far as [#35](#f-35) and
   [Presenting health and managing modules](#-presenting-health-and-managing-modules)
   need.
+- **A wallet provider standard**, the requests an application makes of the
+  user's chosen wallet UI, beyond the shared declaration and choice of a UI
+  ([pm-9](#pm-9)).
 - **A history of health in the module.** The module reports its status now and
   each change; it keeps no journal of past states
   ([The status is now; history is the caller's](#the-status-is-now-history-is-the-callers)).
