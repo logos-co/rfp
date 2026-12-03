@@ -288,9 +288,10 @@ module ([pm-2](#pm-2), [pm-7](#pm-7)), and network requests ([#14](#f-14)).
 Logos Core knows the modules each module depends on, the instance each is routed
 to, whether it runs in this runtime or a paired one, and its runtime state. A
 host draws the dependency tree from Logos Core, and the health of each module in
-it from that module's own status; a module does not report its dependencies.
-What only the module knows, the networks it needs of each dependency and whether
-it can work without one, it reports as issues.
+it from that module's own status; a module does not report its dependencies, nor
+whether one is loaded or running. What only the module knows, the networks it
+needs of each dependency and whether it can work without one, it reports as
+issues.
 
 **Basis:** the draft specification, under which a module declares the providers
 it requires and the runtime routes each
@@ -571,9 +572,9 @@ right thing without knowing the module:
   cannot reach it. A user checks their internet connection first, before
   changing anything. Where the cause is on the device, such as a port nobody can
   reach from outside, the action is to manage it instead.
-- **`dependency`**: a module it depends on is unavailable, unhealthy, or on
-  another network, and the issue names that module so an application can follow
-  the chain to its cause.
+- **`dependency`**: a module it depends on is unhealthy or on another network,
+  and the issue names that module so an application can follow the chain to its
+  cause.
 - **`internal`**: anything else. A user retries or restarts the service, and
   reports it if it persists.
 
@@ -616,8 +617,8 @@ in italics are examples of a module's own codes.
 | Situation                                       | Reported by                                  | Issue, class                                                          | Impact                                   | Action               | What the user does                                                                                   | Where the information comes from                                                                 |
 | ----------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------- | ---------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | The user has no RLN membership                  | `rln_module`                                 | *`membership_missing`*, `setup`                                       | `unavailable`                            | `manage`             | Opens the RLN management view and acquires a membership                                              | The view reads RLN's status and RLN's own API                                                    |
-| Delivery cannot send for want of RLN            | `delivery_module`                            | `dependency_unavailable`, `dependency`, naming `rln_module`           | `unavailable`                            | `manage`             | Is sent to RLN, as in the row above                                                                  | Delivery's issue names RLN; RLN's status gives the cause                                         |
-| Chat cannot work because delivery cannot        | `chat_module`                                | `dependency_unavailable`, naming `delivery_module`                    | `unavailable`                            | `manage`             | The chat app follows chat to delivery to RLN, and shows one message: set up RLN                      | Each module's status, one link at a time                                                         |
+| Delivery cannot send for want of RLN            | `delivery_module`                            | `dependency_unhealthy`, `dependency`, naming `rln_module`             | `unavailable`                            | `manage`             | Is sent to RLN, as in the row above                                                                  | Delivery's issue names RLN; RLN's status gives the cause                                         |
+| Chat cannot work because delivery cannot        | `chat_module`                                | `dependency_unhealthy`, naming `delivery_module`                      | `unavailable`                            | `manage`             | The chat app follows chat to delivery to RLN, and shows one message: set up RLN                      | Each module's status, one link at a time                                                         |
 | Delivery is on another network than chat needs  | `chat_module`                                | `dependency_network_mismatch`, naming `delivery_module`               | `unavailable`                            | `manage`             | Opens delivery's management view, and switches network or loads the module version for the right one | Chat's issue message says which network it needs; delivery's status lists the networks it serves |
 | The LEZ node does not follow the zone RLN needs | `rln_module`, and the LEZ node once RLN asks | `dependency_network_mismatch` on RLN; `network_requested` on the node | `unavailable` on RLN; `none` on the node | `manage`             | The node's operator opens the node's management view and adds the zone, or declines                  | The request's message on the node says which zone, and who asked                                 |
 | No other node can connect to the delivery node  | `delivery_module`                            | `not_reachable`, `network`                                            | `degraded`                               | `manage`             | Turns on port mapping, or forwards the port                                                          | The peer summary's reachability; the port in the configuration                                   |
@@ -1306,15 +1307,15 @@ networks it serves.
    to its service, with these codes, classes, and actions, so that the same
    condition reads the same in every module:
 
-| Code                          | Class           | Action               | Impact        | Condition                                                                                                                                                                                        |
-| ----------------------------- | --------------- | -------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `no_peers`                    | `network`       | `check_connectivity` | `unavailable` | the node has no peer on the network it serves                                                                                                                                                    |
-| `few_peers`                   | `network`       | `check_connectivity` | `degraded`    | the node has fewer peers than it needs to work fully, a threshold the module documents                                                                                                           |
-| `not_reachable`               | `network`       | `manage`             | `degraded`    | other nodes cannot open a connection to this one ([#9](#f-9))                                                                                                                                    |
-| `port_unavailable`            | `configuration` | `manage`             | module's      | a configured port could not be bound                                                                                                                                                             |
-| `dependency_unavailable`      | `dependency`    | `manage`             | module's      | a dependency the service uses is not loaded, not running, or unhealthy                                                                                                                           |
-| `dependency_network_mismatch` | `dependency`    | `manage`             | module's      | a dependency does not serve a network the service needs of it; the message says which, and whether the dependency could add it, switch to it, never serves it, or cannot tell yet ([#36](#f-36)) |
-| `network_requested`           | `configuration` | `manage`             | `none`        | a consumer asked the service for a network ([#14](#f-14))                                                                                                                                        |
+| Code                          | Class           | Action               | Impact        | Condition                                                                                                                                                                                                                        |
+| ----------------------------- | --------------- | -------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `no_peers`                    | `network`       | `check_connectivity` | `unavailable` | the node has no peer on the network it serves                                                                                                                                                                                    |
+| `few_peers`                   | `network`       | `check_connectivity` | `degraded`    | the node has fewer peers than it needs to work fully, a threshold the module documents                                                                                                                                           |
+| `not_reachable`               | `network`       | `manage`             | `degraded`    | other nodes cannot open a connection to this one ([#9](#f-9))                                                                                                                                                                    |
+| `port_unavailable`            | `configuration` | `manage`             | module's      | a configured port could not be bound                                                                                                                                                                                             |
+| `dependency_unhealthy`        | `dependency`    | `manage`             | module's      | a dependency the service uses reports an issue that keeps this service from working; Logos Core, not the module, reports a dependency that is not loaded or not running ([A7](#a7-logos-core-knows-what-each-module-depends-on)) |
+| `dependency_network_mismatch` | `dependency`    | `manage`             | module's      | a dependency does not serve a network the service needs of it; the message says which, and whether the dependency could add it, switch to it, never serves it, or cannot tell yet ([#36](#f-36))                                 |
+| `network_requested`           | `configuration` | `manage`             | `none`        | a consumer asked the service for a network ([#14](#f-14))                                                                                                                                                                        |
 
 Where the impact is the module's, it documents which applies.
 
@@ -2013,7 +2014,7 @@ Where today's Logos Core falls short of that, the requirement says so.
 
 1. <a id="rel-1"></a>The status MUST reflect a condition within a bounded time
    the module documents: a lost last peer, a port nobody can reach, a stalled
-   sync, a dependency gone or on another network.
+   sync, a dependency unhealthy or on another network.
 2. <a id="rel-2"></a>A service that fails MUST NOT take its module down: the
    module MUST report `failed` with an issue naming the failure, keep serving
    `core_status`, and run again after `restart_service`. Where Logos Core offers
@@ -2049,10 +2050,10 @@ Where today's Logos Core falls short of that, the requirement says so.
    live and a restart field are applied as [#29](#f-29) requires; an invalid
    value is refused and changes nothing; the configuration survives a reload.
 3. <a id="sup-3"></a>Each module's tests MUST cover every issue it can report,
-   and a consumer module's tests MUST cover its dependency missing, unhealthy,
-   on a network it could add, on one it could only switch to, and on one it
-   never serves, with the dependency in the same runtime and, once Logos Core
-   supports it, in a paired one.
+   and a consumer module's tests MUST cover its dependency unhealthy, on a
+   network it could add, on one it could only switch to, and on one it never
+   serves, with the dependency in the same runtime and, once Logos Core supports
+   it, in a paired one.
 4. <a id="sup-4"></a>Every consumer of a module implementing the standard that
    starts or configures it today
    ([Appendix, section 2.3](../appendix/core-module-patterns.md#23-who-starts-and-configures-whom))
