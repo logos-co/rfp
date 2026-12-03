@@ -493,8 +493,10 @@ If the user holds no RLN membership, delivery reports RLN ready and sends fail
 **Under the standard.**
 
 1. Logos Core loads the LEZ node, RLN, delivery, and chat modules, and each
-   starts its own service on the default Logos network, `logos.test`. None calls
-   another's lifecycle or configuration.
+   starts its own service on the default Logos network, `logos.test` (a name
+   that may need to carry its version, such as `logos.test.0.4.0`, an
+   [open question](#open-network-name-version)). None calls another's lifecycle
+   or configuration.
 2. The LEZ node follows the zones its defaults list for `logos.test`. The RLN
    module's own presets list the registries of `logos.test`; it reaches the LEZ
    node through its module dependency and calls `check_network` with the
@@ -889,6 +891,11 @@ What this RFP leaves for the core module and Logos Core maintainers to settle:
   it one module instance per zone instead, the range would be served by
   switching, and adding a zone would need Logos Core to run several instances of
   the module.
+- <a id="open-network-name-version"></a>**Versioned Logos network names**
+  ([#20](#f-20)): whether `logos.test` becomes `logos.test.0.4.0`, so that the
+  name tells apart testnets that successive releases of the modules join, as the
+  0.4 testnet is today, and a consumer that expects one can tell a dependency on
+  another.
 - **Choosing the Logos network for a whole deployment**
   ([Platform Dependencies](#-platform-dependencies)): whether Logos Core gives a
   deployment one setting that every core module's default follows.
