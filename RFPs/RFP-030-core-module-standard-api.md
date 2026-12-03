@@ -167,8 +167,8 @@ such as one that only runs a Bitcoin wallet. For networks outside Logos, the
 same may or may not hold, depending on the module: a Bitcoin node serves one of
 mainnet, testnet3, or testnet4 at a time and moves between them only by
 switching, while an Ethereum module may follow several chains at once, through
-several RPC providers, and adds one alongside the others. Each module implements
-adding, switching, or both accordingly ([#13](#f-13)).
+several RPC providers, and adds one alongside the others. Each module may
+implement either adding or switching, or both, accordingly ([#14](#f-14)).
 
 **Basis:** the delivery and storage modules already name their networks
 `logos.test` and `logos.dev` alike, and Basecamp loads one instance of each
@@ -820,16 +820,16 @@ check answers:
   its Logos Blockchain node to learn its chain identifier.
 
 A module serves another network by adding it alongside those it serves, by
-switching to it, or either, and implements `add_network`, `switch_network`, or
-both, as it can. Each takes a list of networks, each with its identifier and the
-parameters the module needs to serve it, in a form the module documents: the
-zone for a LEZ node, from which it recomputes an identifier that is a hash
-rather than trust it; an RPC provider URL for an EVM chain, whose chain
-identifier can be any the provider serves; bootstrap addresses or a discovery
-tree for a peer-to-peer network. Nothing about the form is discovered at run
-time: a management view knows the module it calls and so what its parameters
-are. Credentials, such as the RPC provider's API key, are set apart, through
-`set_service_secret`.
+switching to it, or either, and may implement either `add_network` or
+`switch_network`, or both, as it can. Each takes a list of networks, each with
+its identifier and the parameters the module needs to serve it, in a form the
+module documents: the zone for a LEZ node, from which it recomputes an
+identifier that is a hash rather than trust it; an RPC provider URL for an EVM
+chain, whose chain identifier can be any the provider serves; bootstrap
+addresses or a discovery tree for a peer-to-peer network. Nothing about the form
+is discovered at run time: a management view knows the module it calls and so
+what its parameters are. Credentials, such as the RPC provider's API key, are
+set apart, through `set_service_secret`.
 
 A consumer does not add a network to its dependency. It reports
 `dependency_network_mismatch`, naming the dependency and the network, and the
@@ -1481,16 +1481,16 @@ Replaces the networks the service serves.
     EVM chain, given an RPC provider URL serving it; and a Bitcoin node would
     switch among its networks, given nothing more.
 
-14. <a id="f-14"></a>A module MUST implement `add_network`, `switch_network`, or
-    both, as it can serve other networks, and MUST answer the one it does not
-    implement, and both if it serves only one fixed network, with the error code
-    `unsupported`. `add_network` MUST add every network listed to those the
+14. <a id="f-14"></a>A module that can serve other networks SHOULD implement
+    either `add_network` or `switch_network`, or both, as it can. A module MUST
+    answer a function it does not implement with the error code `unsupported`.
+    Where implemented, `add_network` MUST add every network listed to those the
     service serves, without restarting the service or disturbing the networks it
     serves, or add none and name those it refused, and MUST treat a network it
-    already serves as added. `switch_network` MUST replace the networks the
-    service serves with those listed, or change nothing and name those it
-    refused; when it cannot switch without restarting the service, it MUST stage
-    the change and answer `staged`, for the operator to apply with
+    already serves as added. Where implemented, `switch_network` MUST replace
+    the networks the service serves with those listed, or change nothing and
+    name those it refused; when it cannot switch without restarting the service,
+    it MUST stage the change and answer `staged`, for the operator to apply with
     `restart_service` ([#33](#f-33)). Networks added or switched to MUST be part
     of the configuration in force, and survive a restart. A credential a network
     needs, such as an RPC provider's API key, MUST NOT be passed in the
