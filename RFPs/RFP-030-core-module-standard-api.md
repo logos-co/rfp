@@ -1217,7 +1217,6 @@ core.p2p_config = {
 core.error = {
     code: tstr .size (1..64),
     message: tstr .size (1..512),
-    retry: "now" / "later" / "never",
     ; the issue that caused the failure, when one did (#38)
     ? issue: core.issue_code,
 }
@@ -1523,20 +1522,20 @@ Declines a network request, removing its issue.
 
 14. <a id="f-14"></a>A module MUST implement `add_network`, `switch_network`, or
     both, as it can serve other networks, and MUST answer the one it does not
-    implement, and both if it serves only one fixed network, with an error of
-    its own whose `retry` is `never`. `add_network` MUST add every network
-    listed to those the service serves, without restarting the service or
-    disturbing the networks it serves, or add none and name those it refused,
-    and MUST treat a network it already serves as added. `switch_network` MUST
-    replace the networks the service serves with those listed, or change nothing
-    and name those it refused; when it cannot switch without restarting the
-    service, it MUST stage the change and answer `staged`, for the operator to
-    apply with `restart_service` ([#33](#f-33)). Networks added or switched to
-    MUST be part of the configuration in force, and survive a restart. A
-    credential a network needs, such as an RPC provider's API key, MUST NOT be
-    passed in the parameters, but set through `set_service_secret`
-    ([#32](#f-32)). A LEZ node that follows several zones, as the current draft
-    of [RFP-027](./RFP-027-lez-node-api.md) proposes, maps `add_network` onto
+    implement, and both if it serves only one fixed network, with the error code
+    `unsupported`. `add_network` MUST add every network listed to those the
+    service serves, without restarting the service or disturbing the networks it
+    serves, or add none and name those it refused, and MUST treat a network it
+    already serves as added. `switch_network` MUST replace the networks the
+    service serves with those listed, or change nothing and name those it
+    refused; when it cannot switch without restarting the service, it MUST stage
+    the change and answer `staged`, for the operator to apply with
+    `restart_service` ([#33](#f-33)). Networks added or switched to MUST be part
+    of the configuration in force, and survive a restart. A credential a network
+    needs, such as an RPC provider's API key, MUST NOT be passed in the
+    parameters, but set through `set_service_secret` ([#32](#f-32)). A LEZ node
+    that follows several zones, as the current draft of
+    [RFP-027](./RFP-027-lez-node-api.md) proposes, maps `add_network` onto
     following a zone. `request_network` MUST change nothing the service serves:
     for a network it can serve, it MUST record the request, answer `requested`,
     and report a `network_requested` issue whose message says which network was
@@ -1944,13 +1943,15 @@ runs in the same runtime or in a paired one
 ##### Surface-wide obligations
 
 38. <a id="f-38"></a>Every function of the three contracts MUST fail with
-    `core.error`, whose code is stable and machine-readable and whose `retry`
-    says whether the caller retries at once, later, or never. Every function of
-    the module, standard or its own, that fails because of an issue in force
-    MUST carry that issue's code in its error, so that a caller whose send fails
-    for want of an RLN membership learns it is the `setup` issue the status
-    reports and not a fault of its own. Today error formats range from free-text
-    strings and bare booleans to integer codes, empty strings, and typed classes
+    `core.error`, whose code is stable and machine-readable. What a caller does
+    about a failure comes from its code and, when an issue caused it, from that
+    issue's action ([#8](#f-8)); the error carries no retry hint of its own.
+    Every function of the module, standard or its own, that fails because of an
+    issue in force MUST carry that issue's code in its error, so that a caller
+    whose send fails for want of an RLN membership learns it is the `setup`
+    issue the status reports and not a fault of its own. Today error formats
+    range from free-text strings and bare booleans to integer codes, empty
+    strings, and typed classes
     ([Appendix, section 4.6](../appendix/core-module-patterns.md#46-error-formats)).
 
 ##### Access control
