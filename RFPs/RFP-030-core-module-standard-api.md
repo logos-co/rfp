@@ -145,8 +145,8 @@ process, and the standard reports on and configures that service.
 drives one service through it
 ([Appendix, section 1](../appendix/core-module-patterns.md#1-modules-surveyed)).
 **Rests on it:** the single state and health of the status ([#3](#f-3) to
-[#5](#f-5)), and restarting and resetting the service ([#33](#f-33),
-[#34](#f-34)).
+[#5](#f-5)), and restarting and resetting the service ([#34](#f-34),
+[#35](#f-35)).
 
 #### A2. A deployment runs on at most one Logos network
 
@@ -239,8 +239,8 @@ principal, which the draft specification does not define.
 **Basis:** the draft specification
 ([`spec-module-runtime.md:132-135`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-runtime.md#L132-L135),
 [`spec-module-capability-authority.md:263-290`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-capability-authority.md#L263-L290)).
-**Rests on it:** the three interface contracts and access control ([#39](#f-39)
-to [#41](#f-41)).
+**Rests on it:** the three interface contracts and access control ([#40](#f-40)
+to [#42](#f-42)).
 
 #### A6. A module's dependency may run on another device
 
@@ -271,7 +271,7 @@ and `logos-peering`, which imports a module from a paired runtime under a local
 name
 ([`docs/api.md:164-182`](https://github.com/logos-co/logos-peering/blob/e7e6f300e38ccf870f3c2d5cdcab24ca08bc6016/docs/api.md#L164-L182)).
 **Rests on it:** consumers that never start or configure their dependencies
-([#35](#f-35)), the expected-network check ([#36](#f-36)), and managing a remote
+([#36](#f-36)), the expected-network check ([#37](#f-37)), and managing a remote
 module ([pm-2](#pm-2), [pm-7](#pm-7)), and network requests ([#15](#f-15)).
 
 ### Who uses it
@@ -455,13 +455,13 @@ appendix records each present behaviour with its source.
 
 | Area                                  | Present                                                                                                                                                                                                                                                                                                                                    | Desired                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Who starts a core module              | Its first consumer: `chat_ui` → `chat_module.init` → `delivery_module.createNode` and `start` → `rln_module.start` → `rln_lez_module.use_network`; `blockchain_ui` on the user's Start; `lez_explorer_ui` writes a sequencer configuration and starts it; the package downloader and `storage_ui` both call `init` and `start` on storage. | The module itself, when Logos Core loads it ([#22](#f-22)). No module or application calls another's lifecycle ([#35](#f-35)).                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Who starts a core module              | Its first consumer: `chat_ui` → `chat_module.init` → `delivery_module.createNode` and `start` → `rln_module.start` → `rln_lez_module.use_network`; `blockchain_ui` on the user's Start; `lez_explorer_ui` writes a sequencer configuration and starts it; the package downloader and `storage_ui` both call `init` and `start` on storage. | The module itself, when Logos Core loads it ([#22](#f-22)). No module or application calls another's lifecycle ([#36](#f-36)).                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Configuration needed to start         | A JSON object only the caller can build (delivery), a YAML file path (Logos Blockchain), a configuration file path and a funding key (LEZ), registries and epochs (RLN). Storage alone starts from its own defaults.                                                                                                                       | None. The module ships a default configuration for each Logos network and starts on the default one ([#23](#f-23), [#24](#f-24)).                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| Which network                         | Whatever the first caller asked for. `delivery_module.createNode` runs once per process, so a second consumer either adopts the node blind or fails; `chat_ui` warns "Delivery network unknown".                                                                                                                                           | The module's default: the current Logos network, today the 0.4 testnet ([#24](#f-24)). An operator may change it, but before mainnet that mostly means loading another version of the module rather than switching network ([Network identity](#network-identity-and-logos-networks)). Each module reports the networks it serves under a global identifier ([#12](#f-12)); a consumer checks the dependency serves the one it expects and, if not, warns that the network is wrong and directs the user to fix it, rather than reconfiguring the dependency ([#36](#f-36)). |
-| Pointing a consumer at its dependency | An address in the consumer's configuration: RLN's LEZ sequencer URL, the LEZ node's Logos Blockchain HTTP URL.                                                                                                                                                                                                                             | The module itself, reached through Logos Core in the same runtime or a paired one ([#37](#f-37)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Which network                         | Whatever the first caller asked for. `delivery_module.createNode` runs once per process, so a second consumer either adopts the node blind or fails; `chat_ui` warns "Delivery network unknown".                                                                                                                                           | The module's default: the current Logos network, today the 0.4 testnet ([#24](#f-24)). An operator may change it, but before mainnet that mostly means loading another version of the module rather than switching network ([Network identity](#network-identity-and-logos-networks)). Each module reports the networks it serves under a global identifier ([#12](#f-12)); a consumer checks the dependency serves the one it expects and, if not, warns that the network is wrong and directs the user to fix it, rather than reconfiguring the dependency ([#37](#f-37)). |
+| Pointing a consumer at its dependency | An address in the consumer's configuration: RLN's LEZ sequencer URL, the LEZ node's Logos Blockchain HTTP URL.                                                                                                                                                                                                                             | The module itself, reached through Logos Core in the same runtime or a paired one ([#38](#f-38)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | Health                                | A vocabulary per module; free-text errors; failures logged rather than reported; RLN alone says when a user has to act.                                                                                                                                                                                                                    | One status: state, health, and the issues behind it, each classed by what a user does about it, with peer, reachability, and sync summaries ([#3](#f-3) to [#11](#f-11)).                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Changing configuration                | Recreate the node (`destroy`, `init`, `start` on storage), or restart it with a new file path; delivery cannot be reconfigured at all.                                                                                                                                                                                                     | Read the value in force, change it, and have it applied in place or by restarting the service, as the operator allows, without unloading the module ([#28](#f-28) to [#32](#f-32)).                                                                                                                                                                                                                                                                                                                                                                                          |
-| Shared settings                       | Ports, port mapping, bootstrap peers, and the network named differently by every module, and often only in a UI's metadata or an environment variable.                                                                                                                                                                                     | One set of common fields with the same names and meaning in every module ([#19](#f-19) to [#21](#f-21)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Shared settings                       | Ports, port mapping, and the network named differently by every module, and often only in a UI's metadata or an environment variable.                                                                                                                                                                                                      | One set of common fields with the same names and meaning in every module ([#19](#f-19) to [#21](#f-21)).                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ### The messaging stack, before and after
 
@@ -515,7 +515,7 @@ If the user holds no RLN membership, delivery reports RLN ready and sends fail
 3. If the user holds no membership, RLN reports a `setup` issue with the topic
    `membership`, so the management view the user opens for RLN goes straight to
    it. Delivery reports a `dependency` issue naming RLN, and its sends fail with
-   an error carrying the RLN issue code ([#38](#f-38)).
+   an error carrying the RLN issue code ([#39](#f-39)).
 4. The chat module checks that the delivery module serves the delivery network
    of `logos.test`, and reports `dependency_other_network` if it does not. The
    chat app reads the chat module's status and, following the `dependency`
@@ -821,7 +821,7 @@ alone; the runtime then knows when the service runs, restarts it after a failure
 under its restart policy, and restarts it to apply a configuration that needs
 it, so restart and recovery are managed in one place for every module. In the
 second, the module starts its service itself when loaded, and restarts it itself
-([#30](#f-30), [#33](#f-33)); this works with today's Logos Core but leaves each
+([#30](#f-30), [#34](#f-34)); this works with today's Logos Core but leaves each
 module to implement recovery on its own. The first is preferred, for the
 management it allows, and matches the draft's orchestration module and its
 `recover_module`
@@ -908,7 +908,7 @@ to state it.
 
 Every function belongs to one of three categories, each its own interface
 contract, so a deployer grants a category as a whole or any single function in
-it ([#39](#f-39)):
+it ([#40](#f-40)):
 
 - **User** (`core_status`): the status, its change event, the network check, and
   the network request. Every application and consumer module needs it; it
@@ -919,9 +919,9 @@ it ([#39](#f-39)):
   operators' addresses, and the configuration schema and value, which hold this
   device's. They change nothing, and a deployer grants them to its monitoring
   and settings views.
-- **Administrative** (`core_admin`): changing the configuration, adding a
-  network or declining a request for one, restarting the service, and resetting
-  its data. They are for the device's operator alone.
+- **Administrative** (`core_admin`): changing the configuration, setting a
+  secret, adding a network or declining a request for one, restarting the
+  service, and resetting its data. They are for the device's operator alone.
 
 This is the split [RFP-027](./RFP-027-lez-node-api.md) makes for the LEZ node,
 and that `logos-peering` makes for its own management methods, read-only for a
@@ -984,7 +984,7 @@ What this RFP leaves for the core module and Logos Core maintainers to settle:
 - **Choosing the Logos network for a whole deployment**
   ([Platform Dependencies](#-platform-dependencies)): whether Logos Core gives a
   deployment one setting that every core module's default follows.
-- **Which modules hold the RLN registries** ([#35](#f-35)): the RLN module's
+- **Which modules hold the RLN registries** ([#36](#f-36)): the RLN module's
   presets, as proposed here, or delivery naming the registries it uses in each
   call.
 - **Default ports** ([#21](#f-21)): the allocation across core modules.
@@ -1092,7 +1092,7 @@ core.issue = {
     ; where a management view opens, when `action` is "manage"
     ? manage_topic: tstr .size (1..64),
     ; the network a dependency issue is about, and what names it to the
-    ; dependency, so a management view can add it (#36)
+    ; dependency, so a management view can add it (#37)
     ? network: core.network_id,
     ? locator: tstr .size (1..128),
     ; present when `class` is "dependency"
@@ -1133,7 +1133,7 @@ core.network_range = {
     ; limited to these networks; any in the namespace when absent
     ? networks: [* core.network_id],
     ; what an operator supplies beyond the identifier
-    needs: "nothing" / "locator" / "settings",
+    needs: "nothing" / "locator" / "settings" / "credentials",
 }
 
 ; -- what the service depends on --
@@ -1142,7 +1142,7 @@ core.dependency = {
     required: bool,
     state: "ok" / "degraded" / "unavailable" / "not_loaded" / "unknown",
     remote: bool,
-    ; each network the consumer currently needs of the dependency (#36)
+    ; each network the consumer currently needs of the dependency (#37)
     networks: [* core.dependency_network],
 }
 
@@ -1196,7 +1196,6 @@ core.p2p_config = {
     ? ports: [* core.port_setting],
     ? port_mapping: "auto" / "upnp" / "nat_pmp" / "none",
     ? external_address: tstr .size (1..256),
-    ? bootstrap_peers: [* tstr .size (1..1024)],
     ? max_peers: uint32,
 }
 
@@ -1211,7 +1210,7 @@ core.error = {
     code: tstr .size (1..64),
     message: tstr .size (1..512),
     retry: "now" / "later" / "never",
-    ; the issue that caused the failure, when one did (#38)
+    ; the issue that caused the failure, when one did (#39)
     ? issue: core.issue_code,
 }
 ```
@@ -1274,7 +1273,7 @@ networks it serves, and what it depends on.
 
 04. <a id="f-4"></a>The state MUST be one of: `starting`, from load until the
     service runs; `running`; `restarting`, while it restarts to apply a
-    configuration ([#30](#f-30)) or on request ([#33](#f-33)); `stopping`, while
+    configuration ([#30](#f-30)) or on request ([#34](#f-34)); `stopping`, while
     the module unloads; `disabled`, while the common `enabled` setting is false
     ([#27](#f-27)); and `failed`, when the service has stopped on an error it
     cannot recover from without a restart. A module whose service needs a user
@@ -1314,10 +1313,10 @@ networks it serves, and what it depends on.
     | `syncing`                        | `network`       | `wait`               | the service is catching up with its chain ([#10](#f-10))                                       |
     | `sync_stalled`                   | `internal`      | `report`             | the service has stopped making progress on its chain                                           |
     | `dependency_unavailable`         | `dependency`    | `manage`             | a required dependency is not loaded, not running, or unhealthy                                 |
-    | `dependency_network_not_added`   | `dependency`    | `manage`             | a dependency could serve a network needed alongside its own, and does not ([#36](#f-36))       |
-    | `dependency_other_network`       | `dependency`    | `manage`             | a dependency could serve a network needed only by switching from its own ([#36](#f-36))        |
-    | `dependency_unsupported_network` | `dependency`    | `report`             | a dependency never serves a network needed ([#36](#f-36))                                      |
-    | `dependency_network_unknown`     | `dependency`    | `wait`               | a dependency cannot yet tell whether it serves a network needed ([#36](#f-36))                 |
+    | `dependency_network_not_added`   | `dependency`    | `manage`             | a dependency could serve a network needed alongside its own, and does not ([#37](#f-37))       |
+    | `dependency_other_network`       | `dependency`    | `manage`             | a dependency could serve a network needed only by switching from its own ([#37](#f-37))        |
+    | `dependency_unsupported_network` | `dependency`    | `report`             | a dependency never serves a network needed ([#37](#f-37))                                      |
+    | `dependency_network_unknown`     | `dependency`    | `wait`               | a dependency cannot yet tell whether it serves a network needed ([#37](#f-37))                 |
     | `network_requested`              | `configuration` | `manage`             | a consumer asked the service to add a network ([#15](#f-15)), with its manage topic `networks` |
 
     Whether `syncing` and `few_peers` are blocking is the module's to document.
@@ -1475,7 +1474,7 @@ Declines a network request, removing its issue.
     When a configuration change ([#30](#f-30)) moves the service to another
     network, the status and its change event MUST stop listing the old network
     before the service leaves it, and list the new one before it serves it, so
-    that every consumer checks again ([#36](#f-36)) and none is answered from a
+    that every consumer checks again ([#37](#f-37)) and none is answered from a
     network it did not expect.
 13. <a id="f-13"></a>The identifier of a blockchain MUST be its chain identifier
     in the `namespace:reference` form of CAIP-2, and a module serving
@@ -1521,20 +1520,21 @@ Declines a network request, removing its issue.
     changing anything otherwise; and MUST answer `needs_settings`, changing
     nothing, when the operator has to supply more, such as the RPC provider of
     an EVM chain, which a management view then sets through `set_service_config`
-    ([#29](#f-29)). A network added MUST be part of the configuration in force,
-    and survive a restart. A LEZ node that follows several zones, as the current
-    draft of [RFP-027](./RFP-027-lez-node-api.md) proposes, maps it onto
-    following a zone. `request_network` MUST change nothing the service serves:
-    for a network in a range the module serves, it MUST record the request,
-    answer `requested`, and report a `network_requested` issue naming the
-    network, its locator, and the module that asked, until the operator adds the
-    network, or switches to it with `set_service_config`, which removes the
-    issue, or declines it with `decline_network`. It MUST answer
-    `already_served` for a network it serves, `unsupported` for one in no range,
-    and `declined` for one its operator declined, until the operator adds it or
-    resets the service's data. The module MUST keep one request per network, and
-    at most a number of requests its documentation states, refusing others with
-    an error of its own.
+    ([#29](#f-29)), and the provider's API key, which it sets through
+    `set_service_secret` ([#33](#f-33)). A network added MUST be part of the
+    configuration in force, and survive a restart. A LEZ node that follows
+    several zones, as the current draft of [RFP-027](./RFP-027-lez-node-api.md)
+    proposes, maps it onto following a zone. `request_network` MUST change
+    nothing the service serves: for a network in a range the module serves, it
+    MUST record the request, answer `requested`, and report a
+    `network_requested` issue naming the network, its locator, and the module
+    that asked, until the operator adds the network, or switches to it with
+    `set_service_config`, which removes the issue, or declines it with
+    `decline_network`. It MUST answer `already_served` for a network it serves,
+    `unsupported` for one in no range, and `declined` for one its operator
+    declined, until the operator adds it or resets the service's data. The
+    module MUST keep one request per network, and at most a number of requests
+    its documentation states, refusing others with an error of its own.
 
 ##### Peers
 
@@ -1596,6 +1596,8 @@ core_operations.service_config_schema_response = {
     networks: [* core.network_preset],
     default_network: core.network_name,
     ranges: [* core.network_range],
+    ; the secrets the module takes, and whether each is set (#33)
+    secrets: [* core.secret_slot],
     ; the fields, by path, that the module applies only by restarting
     ; its service
     restart_fields: [* tstr .size (1..128)],
@@ -1631,12 +1633,15 @@ Returns what the module's configuration can hold, and the networks it ships.
     and meaning defined here, and MUST NOT define a field of its own for what a
     common field carries: whether the service runs (`enabled`), the Logos
     network (`network`), and for a peer-to-peer node, the listening address,
-    each listening port by name, port mapping, the external address, bootstrap
-    peers, and the peer limit; and the log level. A setting the module's
-    existing configuration carries under another name, such as the delivery
-    library's `nat`, the storage library's `nat` and `listen-port`, the Logos
-    Blockchain node's `net_port` and `external_address`, or `monerod_module`'s
-    `noIgd`, MUST be taken from the common field instead
+    each listening port by name, port mapping, the external address, and the
+    peer limit; and the log level. How a node finds its first peers, bootstrap
+    addresses, a discovery tree, or nothing at all for a module that reaches its
+    network through an RPC provider, is not universal, and stays in the module's
+    own fields. A setting the module's existing configuration carries under
+    another name, such as the delivery library's `nat`, the storage library's
+    `nat` and `listen-port`, the Logos Blockchain node's `net_port` and
+    `external_address`, or `monerod_module`'s `noIgd`, MUST be taken from the
+    common field instead
     ([Appendix, section 3.4](../appendix/core-module-patterns.md#34-common-values)).
 20. <a id="f-20"></a>The module MUST ship the settings of each Logos network it
     supports under the network's Logos name, the same in every core module, and
@@ -1804,6 +1809,47 @@ Replaces the configuration, and applies it as far as the caller allows.
 32. <a id="f-32"></a>The module MUST emit `service_config_changed` whenever the
     value in force or the value staged changes, by any means.
 
+##### Secrets
+
+Credentials a service needs, such as an RPC provider's API key, which the
+configuration cannot hold ([priv-2](#priv-2)).
+
+```cddl
+core.secret_name = tstr .size (1..64)
+
+core.secret_slot = {
+    name: core.secret_name,
+    description: tstr .size (1..256),
+    ; the network the secret is for, such as the chain an RPC provider serves
+    ? network: core.network_id,
+    set: bool,
+}
+
+core_admin.set_service_secret_request = {
+    name: core.secret_name,
+    ; the secret; clears it when absent
+    ? value: bstr .size (1..16384),
+}
+
+core_admin.set_service_secret_response = {
+    result: "set" / "cleared",
+} / {
+    error: core.error,
+}
+```
+
+Sets or clears a secret, which no function returns.
+
+33. <a id="f-33"></a>A module whose service needs a credential MUST list each it
+    takes in `service_config_schema`, with whether it is set, and MUST take it
+    through `set_service_secret` and no other standard function. No function,
+    event, issue, or log MUST return or show a secret's value; the module MUST
+    keep it in a keystore of its own, or in the Logos Core credential store
+    where a deployment provides one
+    ([`spec-module-credential-store.md`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-credential-store.md)),
+    and keep it across restarts. A service that cannot work without a secret
+    that is not set MUST report a `setup` issue naming it, with action `manage`.
+
 ##### Restarting and resetting the service
 
 ```cddl
@@ -1833,11 +1879,11 @@ core_admin.reset_service_data_response = {
 
 Removes the data the service keeps for one network.
 
-33. <a id="f-33"></a>`restart_service` MUST stop and start the service, with any
+34. <a id="f-34"></a>`restart_service` MUST stop and start the service, with any
     staged value applied, without unloading the module, so that the module's
     consumers keep their routes to it, and MUST answer once the service runs
     again or has failed.
-34. <a id="f-34"></a>`reset_service_data` MUST remove the data the service keeps
+35. <a id="f-35"></a>`reset_service_data` MUST remove the data the service keeps
     for the network named, by default the one in force, and leave its
     configuration, restarting the service if it serves that network. Three
     modules offer this today, each in its own form: `bitcoind_module`'s
@@ -1851,7 +1897,7 @@ How a module that depends on another core module uses it, whether the dependency
 runs in the same runtime or in a paired one
 ([Assumption A6](#a6-a-modules-dependency-may-run-on-another-device)).
 
-35. <a id="f-35"></a>A module MUST NOT start, stop, restart, or configure
+36. <a id="f-36"></a>A module MUST NOT start, stop, restart, or configure
     another core module, nor pass it the parameters of a network, whether
     through that module's own functions or the standard's. Among the calls this
     removes
@@ -1867,7 +1913,7 @@ runs in the same runtime or in a paired one
     operator's view does, local or remote. A module MAY ask its dependency for a
     network with `request_network` ([#15](#f-15)), which changes nothing until
     the dependency's operator adds it.
-36. <a id="f-36"></a>A module that depends on a core module serving a network
+37. <a id="f-37"></a>A module that depends on a core module serving a network
     MUST check, with `check_network`, that the dependency serves each network it
     needs of it, when it first reaches the dependency and whenever the
     dependency's status reports a change of networks, and MUST list each network
@@ -1883,13 +1929,13 @@ runs in the same runtime or in a paired one
     its networks per operation, as a cross-chain module chooses the chains of a
     swap, MAY check when the operation needs the network, and MUST report issues
     only for the networks it currently needs. A module MUST NOT add, switch, or
-    otherwise reconfigure its dependency's networks itself ([#35](#f-35)); it
+    otherwise reconfigure its dependency's networks itself ([#36](#f-36)); it
     only checks and asks. Today `chat_module` cannot tell which network a
     delivery node it did not create is on
     ([`logos-chat-module` `rust-lib/chat_module.lidl:86-92`](https://github.com/logos-co/logos-chat-module/blob/1e47ddce843b5ff387c4c441d432803ba34c5f20/rust-lib/chat_module.lidl#L86-L92)),
     and `rln_lez_module`'s refusal to re-point a wallet at another network is
     the only such check in the messaging stack.
-37. <a id="f-37"></a>A module that uses the service of another core module MUST
+38. <a id="f-38"></a>A module that uses the service of another core module MUST
     reach it through that module, as a Logos Core dependency the runtime routes
     to an instance in the same runtime or a paired one, and MUST NOT reach it
     through an address in its own configuration. Today the RLN module reaches
@@ -1901,7 +1947,7 @@ runs in the same runtime or in a paired one
 
 ##### Surface-wide obligations
 
-38. <a id="f-38"></a>Every function of the three contracts MUST fail with
+39. <a id="f-39"></a>Every function of the three contracts MUST fail with
     `core.error`, whose code is stable and machine-readable and whose `retry`
     says whether the caller retries at once, later, or never. Every function of
     the module, standard or its own, that fails because of an issue in force
@@ -1918,17 +1964,18 @@ specification draft, under which the runtime decides every call
 ([`spec-module-runtime.md:1641-1644`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-runtime.md#L1641-L1644)).
 Where today's Logos Core falls short of that, the requirement says so.
 
-39. <a id="f-39"></a>Every function of the standard MUST belong to the category
+40. <a id="f-40"></a>Every function of the standard MUST belong to the category
     of its contract ([Function categories](#function-categories)): the user
     category holds `service_status`, `service_status_changed`, `check_network`,
     and `request_network`; the operations category `service_peers`,
     `service_config_schema`, `service_config`, and `service_config_changed`; and
-    the administrative category `set_service_config`, `add_network`,
-    `decline_network`, `restart_service`, and `reset_service_data`. The three
-    contracts are separate so that a deployer grants each as a whole, as the
-    specification requires of a separately visible subset of a contract
+    the administrative category `set_service_config`, `set_service_secret`,
+    `add_network`, `decline_network`, `restart_service`, and
+    `reset_service_data`. The three contracts are separate so that a deployer
+    grants each as a whole, as the specification requires of a separately
+    visible subset of a contract
     ([`spec-module-capability-authority.md:271`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-capability-authority.md#L271)).
-40. <a id="f-40"></a>An operations or administrative function MUST be reachable
+41. <a id="f-41"></a>An operations or administrative function MUST be reachable
     only by a consumer a grant admits to it, as the Logos Core runtime enforces.
     The module MUST NOT treat a caller identity as authorisation, and MUST NOT
     carry grants in its configuration, which the specification forbids
@@ -1937,7 +1984,7 @@ Where today's Logos Core falls short of that, the requirement says so.
     ([logos-liblogos#232](https://github.com/logos-co/logos-liblogos/pull/232)),
     the documentation MUST state that the operations and administrative
     functions are open to every caller the module's access policy admits.
-41. <a id="f-41"></a>A call Logos Core refuses arrives as `NOT_AUTHORISED` and
+42. <a id="f-42"></a>A call Logos Core refuses arrives as `NOT_AUTHORISED` and
     never reaches the module, and the documentation MUST state that a caller
     does not retry it.
 
@@ -2040,7 +2087,7 @@ Where today's Logos Core falls short of that, the requirement says so.
 6. <a id="sup-6"></a>Each module's documentation MUST state its issue codes
    ([#8](#f-8)), its network identifiers for each Logos network ([#13](#f-13)),
    its configuration fields ([#18](#f-18)), its default ports ([#21](#f-21)),
-   and its dependencies with the networks it expects of each ([#36](#f-36)).
+   and its dependencies with the networks it expects of each ([#37](#f-37)).
 7. <a id="sup-7"></a>The delivery MUST include a design decision log in the
    repository of [#1](#f-1) recording each major design decision: the context,
    the options considered, the option chosen, and the rationale and trade-offs,
@@ -2058,8 +2105,8 @@ Where today's Logos Core falls short of that, the requirement says so.
    anything a caller of the user category could not otherwise read.
 2. <a id="priv-2"></a>The configuration MUST NOT hold credentials or keys, which
    the Logos Core draft forbids in module configuration; a module that needs a
-   secret keeps it in a keystore of its own and reports a locked one as a
-   `setup` issue.
+   secret takes it through `set_service_secret` ([#33](#f-33)), keeps it in a
+   keystore, and reports a missing or locked one as a `setup` issue.
 
 #### + Presenting health and managing modules
 
@@ -2146,7 +2193,7 @@ The following are explicitly excluded from this RFP:
   function a module offers beyond the standard are defined by its own
   specification, such as [RFP-027](./RFP-027-lez-node-api.md) for the LEZ node.
 - **Redesigning the management views.** The views that manage a module are the
-  existing applications, changed only as far as [#35](#f-35) and
+  existing applications, changed only as far as [#36](#f-36) and
   [Presenting health and managing modules](#-presenting-health-and-managing-modules)
   need.
 - **A wallet provider standard**, the requests an application makes of the
@@ -2187,8 +2234,8 @@ can be planned around it.
   turns it on, grants per module rather than per method, and does not track a UI
   app as a dependent in Basecamp; per-method grants are in development
   ([logos-liblogos#232](https://github.com/logos-co/logos-liblogos/pull/232)).
-  [#40](#f-40) depends on them.
-- **Peering.** Reaching a dependency in another runtime ([#37](#f-37)) needs
+  [#41](#f-41) depends on them.
+- **Peering.** Reaching a dependency in another runtime ([#38](#f-38)) needs
   `logos-peering` integrated in Logos Core and `logosctl`, which is not on their
   default branches.
 - **Asking the user for a grant.** A management view obtains a module's
