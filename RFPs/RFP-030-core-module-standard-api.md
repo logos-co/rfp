@@ -1197,6 +1197,9 @@ core.p2p_config = {
 
 ; 0 asks the operating system for a port
 core.port_setting = {
+    ; "p2p" for the port the node's peers connect to, in every module; any
+    ; other port by a name the module documents, such as "discovery" for
+    ; delivery or "blend" for the Logos Blockchain node (#18)
     name: tstr .size (1..32),
     port: uint .size 2,
 }
@@ -1625,14 +1628,19 @@ Returns what the module's configuration can hold, and the networks it ships.
     and meaning defined here, and MUST NOT define a field of its own for what a
     common field carries: the Logos network (`network`), and for a peer-to-peer
     node, the listening address, each listening port by name, port mapping, the
-    external address, and the peer limit; and the log level. How a node finds
-    its first peers, bootstrap addresses, a discovery tree, or nothing at all
-    for a module that reaches its network through an RPC provider, is not
-    universal, and stays in the module's own fields. A setting the module's
-    existing configuration carries under another name, such as the delivery
-    library's `nat`, the storage library's `nat` and `listen-port`, the Logos
-    Blockchain node's `net_port` and `external_address`, or `monerod_module`'s
-    `noIgd`, MUST be taken from the common field instead
+    external address, and the peer limit; and the log level. The port its peers
+    connect to is named `p2p` in every module, such as the delivery node's TCP
+    port, `storage_module`'s `listen-port`, the Logos Blockchain node's
+    `net_port`, and `monerod_module`'s `p2pBindPort`; any other port it listens
+    on takes a name the module documents, such as `discovery` for delivery's
+    discovery port or `blend` for the Logos Blockchain node's `blend_port`. How
+    a node finds its first peers, bootstrap addresses, a discovery tree, or
+    nothing at all for a module that reaches its network through an RPC
+    provider, is not universal, and stays in the module's own fields. A setting
+    the module's existing configuration carries under another name, such as the
+    delivery library's `nat`, the storage library's `nat` and `listen-port`, the
+    Logos Blockchain node's `net_port` and `external_address`, or
+    `monerod_module`'s `noIgd`, MUST be taken from the common field instead
     ([Appendix, section 3.4](../appendix/core-module-patterns.md#34-common-values)).
 19. <a id="f-19"></a>The module MUST ship the settings of each Logos network it
     supports under the network's Logos name, the same in every core module, and
