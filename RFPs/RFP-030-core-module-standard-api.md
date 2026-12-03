@@ -512,10 +512,10 @@ If the user holds no RLN membership, delivery reports RLN ready and sends fail
 **Under the standard.**
 
 1. Logos Core loads the LEZ node, RLN, delivery, and chat modules, and each
-   starts its own service on the default Logos network, `logos.test` (a name
-   that may need to carry its version, such as `logos.test.0.4.0`, an
-   [open question](#open-network-name-version)). None calls another's lifecycle
-   or configuration.
+   starts its own service on the default Logos network, `logos.test` (whether
+   that name is needed, and whether it carries a version such as
+   `logos.test.0.4.0`, is an [open question](#open-network-name)). None calls
+   another's lifecycle or configuration.
 2. The LEZ node follows the zones its defaults list for `logos.test`. The RLN
    module's own presets list the registries of `logos.test`; it reaches the LEZ
    node through its module dependency and calls `check_network` with the
@@ -783,7 +783,8 @@ registry identifiers today.
 The Logos network a module runs on is named the same way in every module:
 `logos.test`, `logos.dev`, and so on, the names delivery and storage already
 share. It is what a deployment chooses once, and what each module maps to its
-own settings.
+own settings. Whether it is needed beside the network identifiers is an
+[open question](#open-network-name).
 
 Each module defaults to the current Logos network, today the 0.4 testnet. An
 operator may change it when the module starts, but running on another network
@@ -1004,11 +1005,21 @@ What this RFP leaves for the core module and Logos Core maintainers to settle:
   instance per zone instead, it would implement `switch_network` only, and
   following another zone would need Logos Core to run several instances of the
   module.
-- <a id="open-network-name-version"></a>**Versioned Logos network names**
-  ([#19](#f-19)): whether `logos.test` becomes `logos.test.0.4.0`, so that the
-  name tells apart testnets that successive releases of the modules join, as the
-  0.4 testnet is today, and a consumer that expects one can tell a dependency on
-  another.
+- <a id="open-network-name"></a>**The Logos network name** ([#11](#f-11),
+  [#19](#f-19)): whether a name such as `logos.test` is needed beside the
+  network identifier. A blockchain's CAIP-2 identifier already names each of its
+  networks: Bitcoin mainnet is `bip122:000000000019d6689c085ae165831e93`,
+  testnet3 `bip122:000000000933ea01ad0ee984209779ba`, and testnet4
+  `bip122:00000000da84f2bafbbc53dee25a72ae`, and an EVM chain is named by its
+  chain id. The name adds something only where the identifier does not say which
+  Logos network a module is on: a delivery or storage network whose protocol
+  defines no identifier, and a LEZ zone, whose identifier is a hash. If the name
+  stays, it is the value of the common `network` setting and the key a module
+  ships its settings under; if it goes, both are keyed by identifier, and a
+  network whose protocol defines none needs one. If it stays, whether it carries
+  a version, such as `logos.test.0.4.0`, so that a consumer can tell apart the
+  testnets that successive releases of the modules join, as the 0.4 testnet is
+  today.
 - <a id="open-ui-capabilities"></a>**A shared mechanism for calls from one UI to
   another**
   ([Overlap with a wallet provider standard](#overlap-with-a-wallet-provider-standard-and-other-calls-from-one-ui-to-another)):
@@ -1072,7 +1083,8 @@ core.module_name = logos.runtime.module_name
 ; reference of 1 to 32 characters from [-_a-zA-Z0-9]; for any other network,
 ; a string its protocol defines
 core.network_id = tstr .size (1..128)
-; a Logos network, such as "logos.test" (#19)
+; a Logos network, such as "logos.test" (#19); whether it is needed is an
+; open question
 core.network_name = tstr .size (1..64)
 ; a stable code naming one condition, shared (#7) or the module's own (#8)
 core.issue_code = tstr .size (1..64)
@@ -1440,6 +1452,7 @@ Declines a network request, removing its issue.
     | Service                      | `id`                                      | `name`       |
     | ---------------------------- | ----------------------------------------- | ------------ |
     | Bitcoin node on mainnet      | `bip122:000000000019d6689c085ae165831e93` | absent       |
+    | Bitcoin node on testnet4     | `bip122:00000000da84f2bafbbc53dee25a72ae` | absent       |
     | `eth_rpc_module`, two chains | `eip155:1` and `eip155:11155111`          | absent       |
     | LEZ node following one zone  | `lez:d9fa7e660d107c34c4f5f23f791fd74c`    | `logos.test` |
     | Delivery node                | the string the delivery protocol defines  | `logos.test` |
@@ -1630,10 +1643,11 @@ Returns what the module's configuration can hold, and the networks it ships.
     deployment, the LEZ repository ships `local`, `devnet`, and `testnet`
     sequencer settings, and the RLN modules use `testnet`
     ([Appendix, section 3.5](../appendix/core-module-patterns.md#35-networks-and-where-their-settings-live)).
-    Every setting a network needs MUST ship with the module rather than with an
-    application: today the Logos Blockchain testnet's bootstrap peers ship in
-    `blockchain_ui`'s metadata, and the LEZ testnet's sequencer address as a
-    constant in two applications.
+    Whether the name is needed beside the network identifier is an
+    [open question](#open-network-name). Every setting a network needs MUST ship
+    with the module rather than with an application: today the Logos Blockchain
+    testnet's bootstrap peers ship in `blockchain_ui`'s metadata, and the LEZ
+    testnet's sequencer address as a constant in two applications.
 20. <a id="f-20"></a>Each listening port of a module MUST have a documented,
     fixed default, distinct from the defaults of every other core module, so an
     operator can forward it and two core modules on one device never contend for
