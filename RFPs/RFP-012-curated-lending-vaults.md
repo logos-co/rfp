@@ -3,7 +3,7 @@ note: This metadata is for internal programme tracking only. It is not part of t
 id: RFP-012
 title: Curated Lending Vaults
 tier: L
-status: open
+status: closed
 dependencies:
   - id: RFP-008
     reason: The vault layer allocates deposits across isolated-market lending protocols with Morpho Blue semantics that implement the Lending Market Interface the proposal specifies; RFP-008 specifies such a protocol and is an illustrative example.
