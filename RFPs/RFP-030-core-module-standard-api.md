@@ -626,18 +626,6 @@ another module needs, which only that module knows. It says so in its issue
 message and, by asking the dependency with `request_network`, puts the request
 where the dependency's operator sees it.
 
-### The status is now; history is the caller's
-
-The status says how the service is now, and its change event says when that
-changes ([#11](#f-11)). The module keeps no record of its past health: no log of
-issues raised and cleared, no uptime history. A caller that wants a history,
-such as a monitor charting a node's peers over a day or an operator asking when
-a node last lost its peers, keeps one from the change events. Because every core
-module reports the same record through the same event, that journal is the same
-code for every module, and belongs in shared infrastructure, such as Logos Core
-or Basecamp, rather than in each module
-([Soft Requirements](#soft-requirements)).
-
 ### Presenting health and managing modules
 
 > **This part may not belong in this RFP.** It concerns Basecamp, `logosctl`,
@@ -1271,8 +1259,7 @@ networks it serves.
     serves ([#12](#f-12)); for a module running a peer-to-peer node, the peer
     summary ([#9](#f-9)); for a module following a chain, the sync summary
     ([#10](#f-10)); and a revision that increases with every change to the
-    record. When a state began or an issue arose is for the caller to track
-    ([The status is now; history is the caller's](#the-status-is-now-history-is-the-callers)).
+    record. History is out of scope ([Out of Scope](#out-of-scope)).
 
 04. <a id="f-4"></a>The state MUST be one of: `starting`, from load until the
     service runs; `running`; `restarting`, while it restarts to apply a
@@ -2155,19 +2142,14 @@ If possible.
 2. <a id="soft-2"></a>A module SHOULD report the progress of a `setup` issue
    that takes time, such as an RLN membership awaiting funding, through its own
    API, and name it in the issue message.
-3. <a id="soft-3"></a>A journal of the status changes of every core module, kept
-   from their change events ([#11](#f-11)), SHOULD be provided once, by Logos
-   Core or Basecamp, for every module and every host to use, rather than by each
-   module
-   ([The status is now; history is the caller's](#the-status-is-now-history-is-the-callers)).
-4. <a id="soft-4"></a>A module's documentation SHOULD give, for every field of
+3. <a id="soft-3"></a>A module's documentation SHOULD give, for every field of
    its configuration, its type, unit, default, the value each shipped network
    gives it, and whether a change applies live or by restarting the service; and
    SHOULD give a `logosctl` example for its status in its common states, for
    each network check result that applies to it, and for changing a live and a
    restart field. The reference implementations SHOULD run those examples as
    doctests in CI, as the delivery and storage modules run theirs.
-5. <a id="soft-5"></a>A module's documentation SHOULD state the time from load
+4. <a id="soft-4"></a>A module's documentation SHOULD state the time from load
    to `running` on its default configuration, with an empty store and with one
    already synced, and the time each restart field takes to apply, on stated
    hardware and connection.
@@ -2190,9 +2172,7 @@ The following are explicitly excluded from this RFP:
 - **A wallet provider standard**, the requests an application makes of the
   user's chosen wallet UI, beyond the shared declaration and choice of a UI
   ([pm-9](#pm-9)).
-- **A history of health in the module.** The module reports its status now and
-  each change; it keeps no journal of past states
-  ([The status is now; history is the caller's](#the-status-is-now-history-is-the-callers)).
+- **Status history.** The status reports the present only.
 - **Registering CAIP-2 namespaces** for LEZ and the Logos Blockchain, and the
   `zcash` profile [#13](#f-13) uses, which is worth proposing to the
   ChainAgnostic namespaces repository separately.
