@@ -122,6 +122,13 @@ the Logos-maintained repositories of those modules and their consumers through
 their usual review and merge process. Once implemented, the standard's reference
 documentation supersedes this document.
 
+The standard could also be a Logos Improvement Proposal rather than an RFP: like
+the Logos Core specifications in
+[`logos-co/logos-lips`](https://github.com/logos-co/logos-lips), it defines
+interface contracts that every core module, Basecamp, and `logosctl` share.
+Where it lives, as an RFP, a LIP of its own, or part of the Logos Core
+specifications, is for the review of this document to decide.
+
 ### Assumptions
 
 The requirements rest on the assumptions below. Each opens with the assumption
