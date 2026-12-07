@@ -2,7 +2,7 @@
 id: RFP-021
 title: Trustless Ethereum State Attestation for LEZ
 tier: M
-status: open
+status: closed
 category: Developer Tooling & Infrastructure
 dependencies:
   - id: LP-0012
