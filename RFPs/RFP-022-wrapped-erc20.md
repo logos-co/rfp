@@ -2,7 +2,7 @@
 id: RFP-022
 title: Privacy-Preserving Wrapped ERC-20 and Ether Bridge for LEZ
 tier: L
-status: open
+status: closed
 category: Developer Tooling & Infrastructure
 dependencies:
   - id: RFP-021
