@@ -1068,6 +1068,25 @@ and interface
 ([`spec-module-interface.md`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-interface.md))
 specifications.
 
+"Today" is liblogos at `af19e51`. A second implementation has appeared since:
+[`logos-core-nim`](https://github.com/logos-co/logos-core-nim), a Logos Core in
+Nim created on 2026-11-11, implements the same draft, re-pinned to `6cac8335`:
+the runtime, configuration, capability authority, and transport, with the
+orchestration module left to its host
+([`docs/SPEC-STATUS.md`](https://github.com/logos-co/logos-core-nim/blob/8139841feb5442aa86660c1fa37c14fc44cdb7df/docs/SPEC-STATUS.md),
+[`docs/HOST-CONFIG.md`](https://github.com/logos-co/logos-core-nim/blob/8139841feb5442aa86660c1fa37c14fc44cdb7df/docs/HOST-CONFIG.md)).
+[`logos-node-nim`](https://github.com/logos-co/logos-node-nim) runs the storage,
+delivery, RLN, Logos Blockchain, and OpenMetrics modules on it. The Testnet v0.5
+roadmap plans to deprecate liblogos
+([logos-co/roadmap#632](https://github.com/logos-co/roadmap/pull/632), open). On
+2026-12-09 the open pull requests that extended liblogos, `logos-logoscore-cli`,
+and Basecamp, among them method-scoped grants and per-module configuration
+([logos-liblogos#232](https://github.com/logos-co/logos-liblogos/pull/232)) and
+peering
+([logos-logoscore-cli#149](https://github.com/logos-co/logos-logoscore-cli/pull/149),
+[logos-basecamp#440](https://github.com/logos-co/logos-basecamp/pull/440)), were
+closed unmerged.
+
 ### 7.1 Lifecycle and orchestration
 
 **Draft spec.** The runtime owns five module states, `unloaded`, `loaded`,
@@ -1224,10 +1243,30 @@ per-module configuration screen
 The Module Inspector's badge reflects only load state and missing dependencies.
 Basecamp does not restart a crashed module.
 
+**Since `0.4.0`.** Basecamp has app-to-app intents
+([`docs/app-to-app-intents.md`](https://github.com/logos-co/logos-basecamp/blob/1bee480ba7a0bd30e7539f4e49df1d7efc69fc17/docs/app-to-app-intents.md),
+master on 2026-11-27). An app asks for a capability by name and the user picks,
+in a chooser, among the apps that declare it in `provides`. A `provides` entry
+names the intent, may describe its parameters, which are enforced, and may be
+marked `"handoff": true` when the request takes the user somewhere rather than
+returning a result. The intent names travel into the signed package manifest and
+the catalogue's `index.json`, so Basecamp offers to install a provider when none
+is installed. Basecamp itself provides navigation intents such as
+`basecamp.apps.launch`, which takes the app as a parameter. "Always use this
+app" was pulled before release, and no request crosses devices. App backends and
+core modules ask and answer through `intents_module`, for which Basecamp is the
+presenter; a request from a core module that does not ship with Basecamp does
+not open, having no click behind it. Intents are not supported under
+`--access-policy enforce`
+([logos-basecamp#598](https://github.com/logos-co/logos-basecamp/issues/598)).
+Basecamp restarts `intents_module` if it stops, up to three times, and no other
+module.
+
 ## 8. Existing issues and proposals
 
 1. [logos-lips#317](https://github.com/logos-co/logos-lips/pull/317) (open,
    draft): the specifications summarised in section 7.
+
 2. [logos-basecamp#275](https://github.com/logos-co/logos-basecamp/issues/275)
    (open, 2026-07-20): "let core modules declare autostart / auto-resume". It
    proposes a manifest `"autostart": true`, a resume hook ("for
@@ -1235,25 +1274,79 @@ Basecamp does not restart a crashed module.
    a per-module toggle, for blockchain, storage, delivery and others. Comments
    ask for opt-in and a visible "running" indicator. A maintainer replied on
    2026-11-30: "we'll try and prioritize for our future releases".
+
 3. [logos-logoscore-cli#199](https://github.com/logos-co/logos-logoscore-cli/issues/199)
    (closed as not planned, 2026-11-20): an `autostart:` list in the daemon
    config running `start` or `createNode`. Closed because "the reworked
    LogosCore will offer "orchestration", with capabilities such as auto startup,
    recovery on crash, etc.". It documents per-deployment bootstrap scripts.
+
 4. [logos-liblogos#16](https://github.com/logos-co/logos-liblogos/issues/16)
    (open, 2025-05): report "the status of managed modules, including startup,
    operational health, and shutdown".
+
 5. [logos-liblogos#18](https://github.com/logos-co/logos-liblogos/issues/18)
    (open, 2025-05): restart crashed modules with exponential backoff.
+
 6. [logos-liblogos#19](https://github.com/logos-co/logos-liblogos/issues/19)
    (open, 2025-05): review lifecycle tasks against "a defined ILogosModule
    interface".
+
 7. [logos-basecamp#10](https://github.com/logos-co/logos-basecamp/issues/10)
    (open): "Process Manager just notify when a module crashes".
+
 8. [logos-delivery-module#165](https://github.com/logos-co/logos-delivery-module/issues/165):
    a crash report noting "Basecamp does not restart it".
+
 9. The `chat_module` TODO quoted in section 2.3 asks the host to bootstrap
    `delivery_module`.
+
+Found since, up to 2026-12-10:
+
+10. [logos-basecamp#616](https://github.com/logos-co/logos-basecamp/issues/616)
+    (closed as not planned, 2026-12-03): Basecamp to restart crashed core
+    modules. Closed because "restarting crashed modules belongs to the core. The
+    new core does it itself: its orchestration module applies a bounded restart
+    policy through `recover_module`", which "lands before 0.5".
+
+11. [logos-basecamp#542](https://github.com/logos-co/logos-basecamp/issues/542)
+    (open epic): app-to-app intents, described in section 7.6. Remembering the
+    user's choice of provider is being rebuilt
+    ([logos-basecamp#612](https://github.com/logos-co/logos-basecamp/issues/612));
+    [logos-basecamp#598](https://github.com/logos-co/logos-basecamp/issues/598)
+    asks how intents work under `--access-policy enforce`.
+
+12. [logos-basecamp#545](https://github.com/logos-co/logos-basecamp/issues/545)
+    (open epic, no release): notifications, in Basecamp and on the desktop,
+    plain text and rate-limited, starting with Basecamp's own "app stopped
+    unexpectedly" notice, with a switch per app.
+    [logos-basecamp#531](https://github.com/logos-co/logos-basecamp/issues/531),
+    letting a module post an OS notification, is folded into it.
+    [logos-basecamp#10](https://github.com/logos-co/logos-basecamp/issues/10),
+    item 7 above, is on the 0.5.0 milestone: done for app backends, "still to
+    do" for core modules.
+
+13. [logos-delivery-module#180](https://github.com/logos-co/logos-delivery-module/pull/180)
+    (open): a zero-argument `initialize()`; "With nothing set it joins
+    `logos.test` as a full node".
+
+14. [logos-delivery-module#193](https://github.com/logos-co/logos-delivery-module/issues/193)
+    (open): during RLN provisioning, "report not ready, with the step as the
+    reason, through health and connection status".
+
+15. [logos-co/roadmap#619](https://github.com/logos-co/roadmap/pull/619) (merged
+    2026-12-03): a Testnet v0.5 milestone for CAIP-2, CAIP-10, and CAIP-19
+    identifiers for the Logos Blockchain and LEZ, registered in the
+    ChainAgnostic namespaces registry.
+
+16. [logos-basecamp#540](https://github.com/logos-co/logos-basecamp/issues/540)
+    (open epic, 0.5.0): Settings, App Manager, and Package Manager become
+    separate apps bundled with Basecamp, granted by their slot in a table of
+    default apps.
+    [logos-basecamp#628](https://github.com/logos-co/logos-basecamp/pull/628)
+    (open) gives the Settings app Basecamp's first contract,
+    `basecamp.api.settings.v1`, which includes the Module Inspector's lists:
+    load, unload, refresh.
 
 No issue or document was found that proposes a common configuration schema with
 shared fields such as a listen port, UPnP, or a network or chain id.

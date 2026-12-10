@@ -84,16 +84,17 @@ the permission categories a deployer grants separately:
   that health with what a user does about each, its peer summary, the networks
   it serves, and a check of whether it serves a given network.
 - **Operations**, for an operator's monitoring and settings views: the peer
-  list, and the configuration schema and value in force, with its change event.
+  list, the module's metrics, and the configuration schema and value in force,
+  with its change event.
 - **Administration**, for the operator alone: changing the configuration of a
   running module, setting a secret, adding or switching the networks it serves,
   restarting its service, and resetting its data.
 
 Finally, it proposes how `logosctl` and Basecamp use the standard: showing the
 health of every core module, local or on a paired device, in one place, and
-letting a user open any management view that declares it can manage a module.
-That part concerns the hosts rather than the modules, and may be extracted into
-an RFP of its own
+letting a user open the management view of their choice through Basecamp's
+intents. That part concerns the hosts rather than the modules, and may be
+extracted into an RFP of its own
 ([Presenting health and managing modules](#presenting-health-and-managing-modules)).
 
 The requirements are drawn from a survey of the core modules as built today,
@@ -212,8 +213,15 @@ which leaves application readiness to each module's own contract
 ([`spec-module-runtime.md:601-626`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-runtime.md#L601-L626))
 and defines no configuration field shared across modules
 ([`spec-module-configuration.md:63-67`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-configuration.md#L63-L67)).
-Neither is implemented today
+Neither is implemented in liblogos, today's Logos Core
 ([Appendix, section 7](../appendix/core-module-patterns.md#7-logos-core-specification-and-implementation)).
+The new Logos Core in Nim, `logos-core-nim`, implements both: Runtime Control
+holds and applies the configuration
+([`docs/HOST-CONFIG.md:883-959`](https://github.com/logos-co/logos-core-nim/blob/8139841feb5442aa86660c1fa37c14fc44cdb7df/docs/HOST-CONFIG.md#L883-L959)),
+and the orchestration module restarts a failed module through `recover_module`
+([`:1084-1089`](https://github.com/logos-co/logos-core-nim/blob/8139841feb5442aa86660c1fa37c14fc44cdb7df/docs/HOST-CONFIG.md#L1084-L1089)).
+The Testnet v0.5 roadmap plans to deprecate liblogos in its favour
+([logos-co/roadmap#632](https://github.com/logos-co/roadmap/pull/632), open).
 **Rests on it:** starting on load ([#21](#f-21) to [#26](#f-26)) and the
 configuration operations ([#27](#f-27) to [#31](#f-31)), whose relation to the
 specification is an open question
@@ -231,8 +239,19 @@ implements it, without knowing which module it is. The CDDL in this document is
 indicative: it fixes what each method carries, and the maintainers finalise
 names and encodings.
 
-The CDDL profile is a draft specification, not yet implemented in Logos Core.
-Modules publish LIDL contracts today, and their values travel as JSON.
+The CDDL profile is not implemented in liblogos, where modules publish LIDL
+contracts and their values travel as JSON. Its SDK already lets a module depend
+on an interface rather than on a module, though: `openmetrics` depends on a
+`metrics_source` interface and binds it at run time to any module whose API has
+its methods, which the storage, delivery, and Logos Blockchain modules do
+([`openmetrics-module` `interfaces/metrics_source.h`](https://github.com/logos-co/openmetrics-module/blob/f32ba0bed58134ed0c809f755396b1d5e9f57c56/interfaces/metrics_source.h)).
+A module does not declare the interfaces it implements, as `_implements` would.
+`logos-core-nim` implements the CDDL profile, and its ports of the storage,
+delivery, and Logos Blockchain modules already implement one shared interface
+contract, `lcn.metrics_source`
+([`lcn_metrics_source.cddl`](https://github.com/logos-co/logos-sdk-common/blob/e701e580de3b497ed4d1d22a11bc7292c000124c/logos_sdk_common/contracts/lcn_metrics_source.cddl)),
+which `openmetrics_module` calls without knowing which module answers
+([`logos-node-nim` `README.md`](https://github.com/logos-co/logos-node-nim/blob/506ad9de016e4f8e0ff536c6fc652a930b488152/README.md)).
 
 **Basis:** the draft specification, and the LEZ node API, which takes the same
 approach ([RFP-027](./RFP-027-lez-node-api.md)). **Rests on it:** the shared
@@ -578,13 +597,14 @@ right thing without knowing the module:
 
 The `action` of an issue is what the application asks the user to do: `wait`,
 `check_connectivity`, `manage`, `restart`, or `report`. An issue whose action is
-`manage` sends the user to a management view for the module, which the user
-chooses among the views that declare they manage it
+`manage` sends the user to a management view for the module: Basecamp, or the
+application showing the issue, raises the module's manage intent, and the user
+chooses among the views that provide it
 ([Presenting health and managing modules](#presenting-health-and-managing-modules));
 the module names no view. The view reads the module's status, and the module's
 own API, to show what needs doing. The Bitcoin, Monero, and Zcash wallets
-already hand a user over to the node app this way, with an intent such as
-`bitcoin.node.configure`
+already hand a user over to the node app this way, with an intent the node app
+provides, such as `bitcoin.node.configure`
 ([Appendix, section 2.3](../appendix/core-module-patterns.md#23-who-starts-and-configures-whom)).
 `impact` says what the issue does to the service's health: `degraded` while the
 service still does its main work, `unavailable` while it cannot.
@@ -635,9 +655,9 @@ message, which names the dependency.
 ### Presenting health and managing modules
 
 > **This part may not belong in this RFP.** It concerns Basecamp, `logosctl`,
-> and the package catalogue rather than the core modules, and may be extracted
-> into an RFP of its own depending on feedback. It is kept here because it is
-> what the standard status and management functions are for.
+> and management views rather than the core modules, and may be extracted into
+> an RFP of its own depending on feedback. It is kept here because it is what
+> the standard status and management functions are for.
 
 The standard status exists so that `logosctl` and Basecamp can show the health
 of every core module in one place, without knowing any of them in advance, and
@@ -661,40 +681,101 @@ the core modules beneath it, at most a pointer to the host's view of them.
   since a user whose delivery and LEZ nodes run on a home server wants to see
   them where they see the rest.
 
+The Module Inspector is leaving Basecamp's own window. For 0.5.0, Settings
+becomes a separate app bundled with Basecamp, and each bundled app gets its
+grants from its slot in a table of default apps
+([logos-basecamp#540](https://github.com/logos-co/logos-basecamp/issues/540),
+stories S3.1 and S3.7). The Settings app reaches Basecamp through Basecamp's
+first contract, `basecamp.api.settings.v1`, whose module lists cover what the
+Module Inspector does today: list, load, unload, and refresh modules
+([logos-basecamp#628](https://github.com/logos-co/logos-basecamp/pull/628),
+open). Basecamp knows which modules are loaded; only the modules know their
+health. So the Settings app reads each module's status itself, with the user
+category (`core_status`) of every core module granted to its slot, rather than
+Basecamp relaying it through its contract. The Manage action works the same from
+there, since any app can raise a manage intent. The tray stays in Basecamp.
+
 When a module is not set up, or needs managing, the user wants to open a view
 that fixes it. Basecamp therefore offers a **Manage** action on every core
 module in the tray and the inspector, whatever its health: a healthy module can
 be managed too. Any developer can build a view that manages a core module, so
-the module does not name one. Instead:
+the module does not name one.
 
-1. A UI package declares, in its catalogue metadata, the modules it can manage,
-   by name, or that it can manage any module implementing the standard, as a
-   generic settings view built on the configuration schema would.
-2. On Manage, Basecamp opens the user's default view for that module if one is
-   set. Otherwise it invites the user, in a modal, to pick one of the installed
-   views that declare they manage the module, or to look in the catalogue for
-   one to install, and to make the choice the default. The user can reset a
-   default later.
-3. The view opens with the module and whether it is remote, and reads the
-   module's status to see what needs doing.
+Basecamp already has the mechanism for this, its app-to-app intents
+([logos-basecamp#542](https://github.com/logos-co/logos-basecamp/issues/542),
+[`docs/app-to-app-intents.md`](https://github.com/logos-co/logos-basecamp/blob/1bee480ba7a0bd30e7539f4e49df1d7efc69fc17/docs/app-to-app-intents.md)).
+An app asks for a capability by name, such as `wallet.send`, and never names the
+app that does it. The apps that declare the capability in their `provides`
+answer it, and when several do, the user picks one in a chooser Basecamp draws.
+Manage uses intents as follows:
+
+1. Each module that implements the standard has a manage intent, named after the
+   module: `rln_module.manage` for `rln_module`. A view that manages the module
+   declares that intent in its `provides`, with `"handoff": true`, because it
+   takes the user to the view rather than returning a result. A view that
+   manages several modules declares the intent of each.
+2. On Manage, Basecamp raises the module's manage intent. Intents do the rest:
+   they open the view when one is installed, ask the user to choose when several
+   are, and offer to install one from the catalogue when none is, since a
+   package's `provides` is carried in its manifest and in the catalogue's index.
+3. The intent says, as a parameter, which paired runtime the module is in, if
+   any. The request stays on the user's device, and the view reaches a remote
+   module through peering. The view reads the module's status to see what needs
+   doing.
 4. The view requests the operations and administrative categories of that module
    from Logos Core, under its capability authority, and the user approves the
    grant, once, as for any other permission; for a remote module, the grant is
    the remote runtime's to give.
 
-The Bitcoin, Monero, and Zcash wallets show the shape of it already: they hand
-the user over to the node app through an intent the node app provides, such as
-`bitcoin.node.configure`
+An application that shows a `manage` issue raises the same intent, so the user
+reaches the view from the application without going through the tray.
+
+The Bitcoin, Monero, and Zcash node apps already work this way. `bitcoind_ui`
+provides `bitcoin.node.configure`, with the network as a parameter and
+`"handoff": true`
+([`logos-bitcoind-ui` `metadata.json:14-19`](https://github.com/logos-co/logos-bitcoind-ui/blob/9e0361b4663427e216d24263f99992337fc9a7ec/metadata.json#L14-L19)),
+and the Bitcoin wallet raises it to hand the user over
 ([Appendix, section 2.3](../appendix/core-module-patterns.md#23-who-starts-and-configures-whom)).
-What the standard adds is that the declaration is made in the catalogue, so a
-view can be found before it is installed, and that the user chooses among
-several.
+What the standard adds is a name Basecamp derives from the module, so that it
+can raise the intent for a module it has never seen.
+
+The name carries the module, rather than a single `manage` intent taking the
+module as a parameter, because intents find their providers by name alone: a
+provider's parameters are checked only once the user has chosen it. A single
+intent would offer the user every management view installed, those of other
+modules included. The name must then fit the intent name grammar, lowercase with
+single underscores, which the core modules' names do today.
+
+Two things a user would expect are missing from intents today. Remembering the
+user's choice, "always use this app", was pulled before release until a screen
+lists remembered choices and revokes them; it is being rebuilt with such a
+screen
+([logos-basecamp#612](https://github.com/logos-co/logos-basecamp/issues/612)).
+Until it lands, a user with several views for a module chooses each time. And
+intents are not supported while Logos Core enforces its access policy
+([logos-basecamp#598](https://github.com/logos-co/logos-basecamp/issues/598)),
+which the grants of step 4 need
+([Platform Dependencies](#-platform-dependencies)).
+
+Basecamp also tells the user when the health of a core module drops, through the
+notifications it plans
+([logos-basecamp#545](https://github.com/logos-co/logos-basecamp/issues/545)).
+The first notice Basecamp plans of its own is "app stopped unexpectedly", with a
+Reopen button, and a notice for a core module that stopped is planned for 0.5.0
+([logos-basecamp#10](https://github.com/logos-co/logos-basecamp/issues/10)). A
+core module's health notice carries its issue's action in the same way, Manage
+or Restart. Basecamp derives these notices from the status changes, and a module
+does not post them. Otherwise each module would word and time its own, which is
+the inconsistency the standard removes. A module posting notifications about its
+own features
+([logos-basecamp#531](https://github.com/logos-co/logos-basecamp/issues/531)) is
+not part of this.
 
 ### Overlap with a wallet provider standard and other calls from one UI to another
 
-The Manage action is one case of a wider pattern: a UI asks the host for "a UI
-that can do X on module Y", and the user, not the caller, decides which
-installed UI answers. Managing RLN is X = manage, Y = `rln_module`.
+The Manage action is one case of a wider pattern: a UI asks for "a UI that can
+do X", and the user, not the caller, decides which installed UI answers.
+Managing RLN is X = manage `rln_module`.
 
 An application that needs a transaction approved and signed is in the same
 position, one layer above the wallet module's own API
@@ -723,32 +804,27 @@ lists an approval surface among its platform dependencies
 and leaves open how an approval reaches the user
 ([`:682-683`](https://github.com/logos-co/rfp/blob/9f755b432f01cc99498e42e8511db2f6fef512ca/RFPs/RFP-028-lez-wallet-api.md#L682-L683)).
 
-What the two share is what [pm-5](#pm-5) to [pm-8](#pm-8) define for Manage:
+Basecamp's intents are that mechanism, for both. The intents document's own
+example is `wallet.send`, a call whose result, a transaction hash or a refusal,
+comes back to the caller; Manage is a hand-off that expects nothing back. Both
+are declared in `provides`, chosen by the user, and found in the catalogue when
+none is installed. What a wallet provider standard adds is a set of well-known
+`wallet.*` intents, with their parameters, results, and meaning, ideally aligned
+with RFP-028's method names and error categories. The intents design calls for a
+published registry of such well-known intents, and has none yet
+([`docs/app-to-app-intents.md`, section 7](https://github.com/logos-co/logos-basecamp/blob/1bee480ba7a0bd30e7539f4e49df1d7efc69fc17/docs/app-to-app-intents.md#7-what-should-come-next));
+the manage intent would be among its first entries ([pm-9](#pm-9)).
 
-- **A declaration in the catalogue** of what a UI can do and for which modules:
-  "manages `rln_module`", or "approves LEZ transactions".
-- **The user's choice** among the installed UIs that declare it, or one found in
-  the catalogue, with a default the user can set and reset.
-- **A hand-over of context**: the module and whether it is remote, for Manage;
-  the transaction and what it does for a wallet.
-- **Grants obtained through Logos Core** by the UI that answers, approved by the
-  user.
+Intents leave open two things RFP-028 also leaves open. A request opens only
+when the user has just clicked in the app that asks, and a core module has no
+screen to click in, so its request does not open unless the module ships with
+Basecamp
+([section 9](https://github.com/logos-co/logos-basecamp/blob/1bee480ba7a0bd30e7539f4e49df1d7efc69fc17/docs/app-to-app-intents.md#9-intents_module-backends-and-core-modules)).
+And no request crosses devices, so a wallet on another device is not reached.
 
-What differs is that a wallet request is a call, not a hand-over. Manage opens a
-view and expects nothing back. An application asking a wallet waits for an
-answer, approved with a transaction hash, rejected, or cancelled; can ask its
-status and cancel it; and needs the wallet to show the user faithfully what the
-request does. It must also reach a user when the caller is headless, or when the
-wallet runs on another device, which RFP-028 leaves open.
-
-The declaration and choice of a UI ([pm-5](#pm-5), [pm-6](#pm-6)) are therefore
-better defined once, keyed by what the UI can do, with manage the first such
-capability ([pm-9](#pm-9)), so that a wallet provider standard, and any other
-request from one UI to another, reuses them rather than defining its own. The
-wallet provider standard itself, its request methods, statuses, and errors,
-ideally aligned with RFP-028's method names and error categories, is not part of
-this RFP, and may suit a LIP written with the teams building wallet UIs. Where
-the shared mechanism is specified is an [open question](#open-ui-capabilities).
+The wallet provider standard itself is not part of this RFP, and may suit a LIP
+written with the teams building wallet UIs. Where the manage intent is published
+is an [open question](#open-ui-capabilities).
 
 ### Network identity and Logos networks
 
@@ -919,16 +995,21 @@ connections without meaning to.
 
 <a id="open-config-operations"></a>**Open question: where the configuration
 operations live.** The draft defines the configuration operations in Runtime
-Control, not in a module's contract, and Logos Core implements neither today: a
-module receives only its path, instance identifier, and persistence directory
+Control, not in a module's contract. liblogos, today's Logos Core, implements
+neither: a module receives only its path, instance identifier, and persistence
+directory
 ([`logos-liblogos` `docs/spec.md:171-186`](https://github.com/logos-co/logos-liblogos/blob/af19e519c9b579a1dab86e8dc3960925fc28b526/docs/spec.md#L171-L186)).
 This RFP therefore defines the operations as methods of the operations and
 administration contracts ([#27](#f-27) to [#31](#f-31)), with the semantics of
 the draft's `get_configuration`, `update_configuration`, and
-`apply_configuration`. Once Logos Core implements them, should the module's
-methods give way to Runtime Control, with the module declaring its schema as its
-configuration schema binding and implementing the apply hook, or remain as the
-module-level view of them? The Logos Core maintainers are asked to decide.
+`apply_configuration`. `logos-core-nim` implements the draft's operations in
+Runtime Control, and returns no default value: an application that offers a
+reset stages the package default itself
+([`docs/HOST-CONFIG.md:945-951`](https://github.com/logos-co/logos-core-nim/blob/8139841feb5442aa86660c1fa37c14fc44cdb7df/docs/HOST-CONFIG.md#L945-L951)).
+Once modules run on it, should the module's methods give way to Runtime Control,
+with the module declaring its schema as its configuration schema binding and
+implementing the apply hook, or remain as the module-level view of them? The
+Logos Core maintainers are asked to decide.
 
 <a id="open-config-intent"></a>**Open question: why the runtime holds
 configuration.** The draft states that the runtime owns each module instance's
@@ -955,10 +1036,11 @@ contract, so a deployer grants a category as a whole ([#39](#f-39)):
   Every application and consumer module needs it; it discloses nothing a user of
   the service should not see, counts rather than peer addresses and no external
   address, and changes nothing.
-- **Operations** (`core_operations`): the peer list, which holds other
-  operators' addresses, and the configuration schema, value, and its change
-  event, which hold this device's. They change nothing, and a deployer grants
-  them to its monitoring and settings views.
+- **Operations** (`core_operations`, and the metrics source contract): the peer
+  list, which holds other operators' addresses; the metrics, which describe the
+  device's peers and traffic; and the configuration schema, value, and its
+  change event, which hold this device's. They change nothing, and a deployer
+  grants them to its monitoring and settings views.
 - **Administrative** (`core_admin`): changing the configuration, setting a
   secret, adding or switching networks, restarting the service, and resetting
   its data. They are for the device's operator alone.
@@ -967,6 +1049,10 @@ This is the split [RFP-027](./RFP-027-lez-node-api.md) makes for the LEZ node,
 and that `logos-peering` makes for its own management methods, read-only for a
 remote caller and read-write for the local operator
 ([`docs/api.md:22-32`](https://github.com/logos-co/logos-peering/blob/e7e6f300e38ccf870f3c2d5cdcab24ca08bc6016/docs/api.md#L22-L32)).
+The Logos Blockchain module's port to `logos-core-nim` declares classes of the
+same kind in its package, `chain-read`, `node-status`, `wallet-read`, `spend`,
+`keys`, and `pow-mining`, the last three for local callers only
+([`logos-node-nim` `README.md`](https://github.com/logos-co/logos-node-nim/blob/506ad9de016e4f8e0ff536c6fc652a930b488152/README.md)).
 
 ### Relation to the LEZ node API
 
@@ -1001,7 +1087,9 @@ What this RFP leaves for the core module and Logos Core maintainers to settle:
   implementers. The Logos Blockchain's CAIP-2 chain identifier is assumed to
   come from its node API
   ([logos-co/ecosystem#219](https://github.com/logos-co/ecosystem/issues/219)),
-  and neither it nor LEZ has a registered CAIP-2 namespace yet.
+  and neither it nor LEZ has a registered CAIP-2 namespace yet; a Testnet v0.5
+  milestone plans one for both
+  ([logos-co/roadmap#619](https://github.com/logos-co/roadmap/pull/619)).
 - **Several zones in one LEZ node**
   ([Network identity and Logos networks](#network-identity-and-logos-networks)):
   the current draft of [RFP-027](./RFP-027-lez-node-api.md) has one node follow
@@ -1023,12 +1111,19 @@ What this RFP leaves for the core module and Logos Core maintainers to settle:
   network whose protocol defines none needs one. If it stays, should it carry a
   version, such as `logos.test.0.4.0`, so that a consumer can tell apart the
   testnets that successive releases of the modules join?
-- <a id="open-ui-capabilities"></a>**A shared mechanism for calls from one UI to
-  another**
+- <a id="open-ui-capabilities"></a>**Where the manage intent is published**
   ([Overlap with a wallet provider standard](#overlap-with-a-wallet-provider-standard-and-other-calls-from-one-ui-to-another)):
-  whether the capability declaration and the user's choice of UI are specified
-  here, in the RFP this part may be extracted into, or in a LIP that both this
-  standard and a wallet provider standard use.
+  here, in the RFP this part may be extracted into, or in the registry of
+  well-known intents Basecamp plans, beside a wallet provider standard's. If
+  signed packages come to own their namespace, as the intents design plans, a
+  view from another publisher could not provide `rln_module.manage`; manage
+  intents would have to stay open to any publisher.
+- <a id="open-generic-view"></a>**A view that manages any module**
+  ([Presenting health and managing modules](#presenting-health-and-managing-modules)):
+  a generic settings view built on the configuration schema cannot declare the
+  manage intent of modules it does not know, since intents find providers by
+  name alone. Whether Basecamp offers such a view beside the chooser, or intents
+  learn to match a parameter, is open.
 - **Choosing the Logos network for a whole deployment**
   ([Platform Dependencies](#-platform-dependencies)): whether Logos Core gives a
   deployment one setting that every core module's default follows.
@@ -1924,31 +2019,53 @@ Where today's Logos Core falls short of that, the requirement says so.
     of its contract ([Function categories](#function-categories)): the user
     category holds `service_status`, `service_status_changed`, and
     `check_network`; the operations category `service_peers`,
-    `service_config_schema`, `service_config`, and `service_config_changed`; and
-    the administrative category `set_service_config`, `set_service_secret`,
-    `add_network`, `switch_network`, `restart_service`, and
-    `reset_service_data`. The three contracts are separate so that a deployer
-    grants each as a whole, as the specification requires of a separately
-    visible subset of a contract
+    `service_config_schema`, `service_config`, and `service_config_changed`, and
+    the metrics source contract ([#42](#f-42)); and the administrative category
+    `set_service_config`, `set_service_secret`, `add_network`, `switch_network`,
+    `restart_service`, and `reset_service_data`. The three contracts are
+    separate so that a deployer grants each as a whole, as the specification
+    requires of a separately visible subset of a contract
     ([`spec-module-capability-authority.md:271`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-capability-authority.md#L271)).
 40. <a id="f-40"></a>An operations or administrative function MUST be reachable
     only by a consumer a grant admits to it, as the Logos Core runtime enforces.
     The module MUST NOT treat a caller identity as authorisation, and MUST NOT
     carry grants in its configuration, which the specification forbids
     ([`spec-module-configuration.md:58`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-configuration.md#L58)).
-    Until Logos Core enforces method grants
-    ([logos-liblogos#232](https://github.com/logos-co/logos-liblogos/pull/232)),
-    the documentation MUST state that the operations and administrative
-    functions are open to every caller the module's access policy admits.
+    Until Logos Core grants each contract separately, as `logos-core-nim` does
+    ([Platform Dependencies](#-platform-dependencies)), the documentation MUST
+    state that the operations and administrative functions are open to every
+    caller the module's access policy admits.
 41. <a id="f-41"></a>A call Logos Core refuses arrives as `NOT_AUTHORISED` and
     never reaches the module, and the documentation MUST state that a caller
     does not retry it.
+
+##### Metrics
+
+The standard takes the metrics interface core modules already implement for the
+`openmetrics` module, rather than defining its own.
+
+42. <a id="f-42"></a>A module that has metrics SHOULD implement the metrics
+    source interface that the `openmetrics` module reads. Where implemented, the
+    module MUST answer both of its methods: `collectMetrics`, its metrics as
+    structured data, and `collectOpenMetricsText`, the same metrics as
+    OpenMetrics text, so that a collector reads any core module without being
+    told, per module, which method to call. On liblogos the interface is
+    `openmetrics-module`'s `metrics_source`
+    ([`interfaces/metrics_source.h`](https://github.com/logos-co/openmetrics-module/blob/f32ba0bed58134ed0c809f755396b1d5e9f57c56/interfaces/metrics_source.h));
+    under the CDDL profile it is the `lcn.metrics_source` contract, declared in
+    the module's `_implements`
+    ([`lcn_metrics_source.cddl`](https://github.com/logos-co/logos-sdk-common/blob/e701e580de3b497ed4d1d22a11bc7292c000124c/logos_sdk_common/contracts/lcn_metrics_source.cddl)).
+    Today each module answers one of the two: the storage module the first, the
+    delivery and Logos Blockchain modules the second, so an operator configures
+    `openmetrics` for each
+    ([`logos-docs` "Expose Logos node metrics to Prometheus"](https://github.com/logos-co/logos-docs/blob/03626bf216a3c914a5e318c28e915b45f46bca9a/docs/run-a-node/get-started/expose-logos-node-metrics-to-prometheus.md#L96-L126)).
 
 #### Usability
 
 1. <a id="use-1"></a>The delivery MUST include, for each core module that
    implements the standard, its CDDL module schema declaring the three contracts
-   in `_implements`, with the configuration schema of its own fields.
+   in `_implements`, and the metrics source contract where it implements it,
+   with the configuration schema of its own fields.
 2. <a id="use-2"></a>Every function of the standard MUST be callable through
    `logosctl` on every module that implements it, and the documentation of the
    standard MUST give a working `logosctl` invocation of each, with an example
@@ -1959,7 +2076,8 @@ Where today's Logos Core falls short of that, the requirement says so.
    developers on presenting the health of the core modules an application uses:
    reading and following the status, following `dependency` issues to their
    cause, what to tell a user for each class and action, and opening a
-   management view for a `manage` issue ([pm-4](#pm-4)).
+   management view for a `manage` issue by raising the module's manage intent
+   ([pm-5](#pm-5)).
 4. <a id="use-4"></a>The delivery MUST include a guide for operators on running
    the core modules on one device and using them from another through peering:
    choosing the Logos network, forwarding the default ports or turning on port
@@ -2044,9 +2162,9 @@ Where today's Logos Core falls short of that, the requirement says so.
 
 > **This part may not belong in this RFP**
 > ([Presenting health and managing modules](#presenting-health-and-managing-modules)).
-> Its requirements bind `logosctl`, Basecamp, and the package catalogue, not the
-> core modules, and may be extracted into an RFP of their own depending on
-> feedback.
+> Its requirements bind `logosctl`, Basecamp, and management views, not the core
+> modules, apart from the name of their manage intent ([pm-5](#pm-5)), and may
+> be extracted into an RFP of their own depending on feedback.
 
 1. <a id="pm-1"></a>`logosctl` MUST offer a command that lists every module the
    daemon runs that implements the standard, with its state, health, and issues,
@@ -2065,33 +2183,42 @@ Where today's Logos Core falls short of that, the requirement says so.
    remote. How a module and each issue are drawn MUST be decided by the values
    the standard fixes, the health, the state, and each issue's class and action,
    and not by the module; the module's own text is limited to each issue's
-   message, shown as plain text.
+   message, shown as plain text. Where the Module Inspector is part of a
+   Settings app bundled with Basecamp
+   ([logos-basecamp#540](https://github.com/logos-co/logos-basecamp/issues/540)),
+   this requirement and [pm-4](#pm-4) bind that app. Basecamp's table of default
+   apps MUST then grant the Settings slot the user category of every core
+   module, local and paired, and the Settings app MUST read the status from the
+   modules, not through `basecamp.api.settings`
+   ([logos-basecamp#628](https://github.com/logos-co/logos-basecamp/pull/628)).
 4. <a id="pm-4"></a>Basecamp MUST offer, in the tray and the inspector, an
    action to manage every core module, whatever its health, and on each issue
    whose action is `manage`, an action to manage the module it names: the module
    itself, or for a `dependency` issue, the dependency.
-5. <a id="pm-5"></a>A UI package MUST be able to declare, in its catalogue
-   metadata, the modules it can manage, by module name, or that it can manage
-   any module that implements the standard. The declaration MUST be readable
-   from the catalogue before the package is installed.
-6. <a id="pm-6"></a>On the manage action, Basecamp MUST open the user's default
-   management view for that module if one is set and installed; otherwise it
-   MUST invite the user to choose one of the installed views that declare they
-   manage the module, or to find one in the catalogue and install it, and to
-   make the choice the default. The user MUST be able to reset the default for a
-   module.
-7. <a id="pm-7"></a>The view MUST be opened with the module to manage, and
-   whether it is in a paired runtime.
+5. <a id="pm-5"></a>The manage intent of a module MUST be named
+   `<module name>.manage`, such as `rln_module.manage`, and a module that
+   implements the standard MUST have a name that makes it a valid intent name
+   ([logos-basecamp#542](https://github.com/logos-co/logos-basecamp/issues/542)).
+   A management view MUST declare the manage intent of each module it manages in
+   its `provides`, with `"handoff": true`.
+6. <a id="pm-6"></a>On the manage action, Basecamp MUST raise the module's
+   manage intent, and leave to intents the choice among the views that provide
+   it and the offer to install one when none is installed. Once intents can
+   remember a user's choice, Basecamp SHOULD let the user make a view the
+   default for a module and reset it.
+7. <a id="pm-7"></a>The manage intent MUST carry, as an optional parameter, the
+   identifier of the paired runtime the module is in, absent for a module of the
+   local runtime.
 8. <a id="pm-8"></a>A management view MUST obtain the operations and
    administrative categories of the module it manages through Logos Core's
    permission request and the user's approval, as the capability authority of
    the Logos Core draft defines, and MUST NOT reach them otherwise; for a module
    in a paired runtime, the grant is that runtime's. A view without the grant
    MUST say so rather than fail silently.
-9. <a id="pm-9"></a>The declaration of [pm-5](#pm-5) and the choice of
-   [pm-6](#pm-6) SHOULD be keyed by a capability, what the UI can do, with
-   managing a module the first, so that other requests from one UI to another,
-   such as asking the user's chosen wallet to approve a transaction, reuse them
+9. <a id="pm-9"></a>The manage intent, its name, parameter, and hand-off, SHOULD
+   be published with the well-known intents Basecamp plans once they exist, so
+   that a wallet provider standard and other requests from one UI to another
+   follow the same rules
    ([Overlap with a wallet provider standard](#overlap-with-a-wallet-provider-standard-and-other-calls-from-one-ui-to-another)).
 
 ### Soft Requirements
@@ -2099,10 +2226,8 @@ Where today's Logos Core falls short of that, the requirement says so.
 If possible.
 
 1. <a id="soft-1"></a>The standard SHOULD include, in the operations category, a
-   function returning the module's metrics in OpenMetrics text, which the
-   delivery, storage, and Logos Blockchain modules each serve today under a name
-   of their own, and one returning the last lines of the service's log, as the
-   daemon modules' `logTail` does.
+   function returning the last lines of the service's log, as the daemon
+   modules' `logTail` does.
 2. <a id="soft-2"></a>A module SHOULD report the progress of a `setup` issue
    that takes time, such as an RLN membership awaiting funding, through its own
    API, and name it in the issue message.
@@ -2117,6 +2242,15 @@ If possible.
    to `running` on its default configuration, with an empty store and with one
    already synced, and the time each restart field takes to apply, on stated
    hardware and connection.
+5. <a id="soft-5"></a>Basecamp SHOULD notify the user, through the notifications
+   it plans
+   ([logos-basecamp#545](https://github.com/logos-co/logos-basecamp/issues/545)),
+   when the health of a core module drops or an issue whose action is `manage`
+   or `restart` appears, with that action on the notice, for the modules of
+   paired runtimes as well as its own. It SHOULD derive the notices from
+   `service_status_changed`, let the user turn them off per module, as #545
+   plans per app, and limit their rate, so that a peer count going back and
+   forth across its threshold does not notify each time.
 
 ### Out of Scope
 
@@ -2133,24 +2267,34 @@ The following are explicitly excluded from this RFP:
   existing applications, changed only as far as [#35](#f-35) and
   [Presenting health and managing modules](#-presenting-health-and-managing-modules)
   need.
-- **A wallet provider standard**, the requests an application makes of the
-  user's chosen wallet UI, beyond the shared declaration and choice of a UI
-  ([pm-9](#pm-9)).
-- **Status history.** The status reports the present only.
+- **A wallet provider standard**, the well-known `wallet.*` intents an
+  application raises to the user's chosen wallet UI
+  ([Overlap with a wallet provider standard](#overlap-with-a-wallet-provider-standard-and-other-calls-from-one-ui-to-another)).
+- **Status history.** The status reports the present only; values over time come
+  from the metrics ([#42](#f-42)), which a collector such as `openmetrics`
+  keeps.
 - **Registering CAIP-2 namespaces** for LEZ and the Logos Blockchain, and the
   `zcash` profile [#12](#f-12) uses, which is worth proposing to the
-  ChainAgnostic namespaces repository separately.
+  ChainAgnostic namespaces repository separately, and for LEZ and the Logos
+  Blockchain is planned for Testnet v0.5
+  ([logos-co/roadmap#619](https://github.com/logos-co/roadmap/pull/619)).
 
 ## ⚠ Platform Dependencies
 
 What the work needs that Logos Core does not provide today, listed so the work
-can be planned around it.
+can be planned around it. Today's Logos Core is liblogos. The new Logos Core in
+Nim, `logos-core-nim`, implements the draft specification this RFP cites, and
+the Testnet v0.5 roadmap plans to move `logosctl`, Basecamp, and the catalogue's
+modules to it and deprecate liblogos
+([logos-co/roadmap#632](https://github.com/logos-co/roadmap/pull/632), open).
+Where it closes a gap, the entry says so.
 
 - **The CDDL profile**
   ([Assumption A4](#a4-the-api-is-defined-in-cddl-as-interface-contracts)) is
   not implemented: modules publish LIDL contracts with JSON values today, and
   `_implements` is not supported. The interface contracts and the module schemas
-  that implement them wait on it.
+  that implement them wait on it, or on `logos-core-nim`, which implements it
+  ([A4](#a4-the-api-is-defined-in-cddl-as-interface-contracts)).
 - **Starting on load.** Logos Core starts no module on load today, and the
   `logosctl` daemon starts clean
   ([Appendix, section 7.1](../appendix/core-module-patterns.md#71-lifecycle-and-orchestration)).
@@ -2158,8 +2302,13 @@ can be planned around it.
   service when its context is ready ([#21](#f-21)); whether a deployment loads
   core modules at start-up is
   [logos-basecamp#275](https://github.com/logos-co/logos-basecamp/issues/275).
+  `logos-core-nim` leaves starting to the orchestration module its host supplies
+  ([`docs/HOST-CONFIG.md:1067-1099`](https://github.com/logos-co/logos-core-nim/blob/8139841feb5442aa86660c1fa37c14fc44cdb7df/docs/HOST-CONFIG.md#L1067-L1099)),
+  as `logos-node-nim` does for seven core modules
+  ([`README.md`](https://github.com/logos-co/logos-node-nim/blob/506ad9de016e4f8e0ff536c6fc652a930b488152/README.md)).
 - **Module configuration.** Logos Core passes a module only its path, instance
-  identifier, and persistence directory, and holds no configuration for it
+  identifier, and persistence directory, and holds no configuration for it.
+  `logos-core-nim` holds it, as the draft describes
   ([open question](#open-config-operations)).
 - **A deployment's Logos network.** Nothing in Logos Core today, or in its
   draft, lets a deployment choose one Logos network for every core module at
@@ -2167,23 +2316,43 @@ can be planned around it.
   and an operator changes each.
 - **Access enforcement.** Logos Core enforces no policy unless the deployer
   turns it on, grants per module rather than per method, and does not track a UI
-  app as a dependent in Basecamp; per-method grants are in development
-  ([logos-liblogos#232](https://github.com/logos-co/logos-liblogos/pull/232)).
-  [#40](#f-40) depends on them.
+  app as a dependent in Basecamp; per-method grants were in development, but
+  [logos-liblogos#232](https://github.com/logos-co/logos-liblogos/pull/232) was
+  closed unmerged on 2026-12-09. `logos-core-nim` implements the draft's
+  capability authority: its deployment of the core modules grants a contract
+  whole, or the policy classes a module's package declares
+  ([`logos-node-nim` `README.md`](https://github.com/logos-co/logos-node-nim/blob/506ad9de016e4f8e0ff536c6fc652a930b488152/README.md)).
+  [#40](#f-40) depends on grants per contract.
 - **Peering.** Reaching a dependency in another runtime ([#37](#f-37)) needs
   `logos-peering` integrated in Logos Core and `logosctl`, which is not on their
-  default branches.
+  default branches; the pull requests that integrated it were closed unmerged on
+  2026-12-09. `logos-core-nim` connects runtimes itself, each with a runtime
+  identifier, and serves Runtime Control and providers to another runtime's
+  consumers
+  ([`docs/REMOTE.md`](https://github.com/logos-co/logos-core-nim/blob/8139841feb5442aa86660c1fa37c14fc44cdb7df/docs/REMOTE.md)).
 - **Asking the user for a grant.** A management view obtains a module's
   operations and administrative categories through a permission request the user
   approves ([pm-8](#pm-8)). The draft's capability authority provides for an
   approval, but today's Logos Core grants per module, by policy, with no request
   and no approval.
-- **Catalogue metadata.** The package catalogue has no field in which a UI
-  package declares the modules it manages ([pm-5](#pm-5)), and Basecamp's tray
-  icon offers only Show/Hide and Quit
+- **Intents for Manage.** Basecamp's intents carry what a view provides into the
+  catalogue, and offer to install it, but cannot yet remember the user's choice
+  of view ([pm-6](#pm-6)), and are not supported while Logos Core enforces its
+  access policy
+  ([logos-basecamp#598](https://github.com/logos-co/logos-basecamp/issues/598)),
+  which the grants of [pm-8](#pm-8) need.
+- **Basecamp's tray and inspector.** Basecamp's tray icon offers only Show/Hide
+  and Quit
   ([`logos-basecamp` `app/window.cpp:421-453`](https://github.com/logos-co/logos-basecamp/blob/db08a865b689f305f9c1814daa3b3b690acf780a/app/window.cpp#L421-L453))
   while its Module Inspector shows a module's load state and resource use, not
-  its health ([pm-3](#pm-3)).
+  its health ([pm-3](#pm-3)). The inspector is moving into a separate Settings
+  app, which calls Basecamp through `basecamp.api.settings.v1`
+  ([logos-basecamp#540](https://github.com/logos-co/logos-basecamp/issues/540),
+  [logos-basecamp#628](https://github.com/logos-co/logos-basecamp/pull/628));
+  neither grants it any module's status yet ([pm-3](#pm-3)).
+- **Notifications.** Basecamp has none yet;
+  [logos-basecamp#545](https://github.com/logos-co/logos-basecamp/issues/545)
+  plans them, for no release yet ([soft-5](#soft-5)).
 - **Several instances of one module.** Logos Core runs one instance of each
   module, which bears on a LEZ node per zone
   ([RFP-027](./RFP-027-lez-node-api.md), Assumption A10).
@@ -2208,6 +2377,11 @@ All code must be released under the **MIT+Apache2.0 dual License**.
   `spec-module-interface.md`, and `spec-module-capability-authority.md`
 - [`logos-peering`](https://github.com/logos-co/logos-peering): pairing runtimes
   and importing a module from another device
+- [App-to-app intents in Logos Basecamp](https://github.com/logos-co/logos-basecamp/blob/1bee480ba7a0bd30e7539f4e49df1d7efc69fc17/docs/app-to-app-intents.md)
+  ([logos-basecamp#542](https://github.com/logos-co/logos-basecamp/issues/542)):
+  the mechanism the Manage action raises its intent through
+- [logos-basecamp#545](https://github.com/logos-co/logos-basecamp/issues/545):
+  Basecamp's planned notifications
 - [logos-basecamp#275](https://github.com/logos-co/logos-basecamp/issues/275):
   core modules that start and resume on their own
 - [logos-logoscore-cli#199](https://github.com/logos-co/logos-logoscore-cli/issues/199):
