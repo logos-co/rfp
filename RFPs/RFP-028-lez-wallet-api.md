@@ -501,6 +501,12 @@ its own (see [Callers, approval, and policy](#callers-approval-and-policy)).
     runtime, a paired runtime, or remote) and that node's chain identifier, and
     MUST refuse to operate against a node whose chain identifier differs from
     the wallet's network.
+62. <a id="f-62"></a>Reads that need no secret (balances, synced history,
+    account identifiers, sync status) MUST answer while a transaction is being
+    built, proven, signed, submitted, or awaited, for the caller sending it as
+    well as for any other caller ([#58](#f-58)).
+63. <a id="f-63"></a>The wallet MUST NOT hold a wallet-wide lock across a call
+    to the node or across proving.
 
 #### Usability
 
@@ -579,7 +585,9 @@ its own (see [Callers, approval, and policy](#callers-approval-and-policy)).
     detached signing across two wallets; a head replacement during sync and
     after submission; a node that is behind; concurrent callers sending from one
     account; an approval denied and a policy that covers and one that does not
-    cover a call; and a circuit mismatch.
+    cover a call; a circuit mismatch; and a read answering within a stated bound
+    while another caller's privacy-preserving transaction is being proven and
+    submitted ([#62](#f-62)).
 06. A README MUST document end-to-end usage through `logosctl`, from installing
     and loading the module to sending a private transfer.
 07. The delivery MUST include integrator documentation in repo covering the
@@ -637,6 +645,10 @@ its own (see [Callers, approval, and policy](#callers-approval-and-policy)).
 5. The wallet SHOULD offer a `wallet_` namespace of request methods modelled on
    EIP-1193 and CAIP-25, so web-style applications can integrate through a
    familiar provider shape.
+6. Long operations (proving, submission and waiting for inclusion, sync, and
+   rescan) SHOULD NOT block the caller: they SHOULD return a handle and report
+   progress, as `query_sync_status` does for sync, so a caller sending many
+   transactions does not hit call timeouts.
 
 ### Out of Scope
 
@@ -699,6 +711,9 @@ All code must be released under the **MIT+Apache2.0 dual License**.
   the LEZ node, sequencer, and wallet
 - [logos-execution-zone-module](https://github.com/logos-blockchain/logos-execution-zone-module):
   the `lez_core` Logos Core module
+- [logos-execution-zone-module#96](https://github.com/logos-blockchain/logos-execution-zone-module/issues/96):
+  the issue behind Functionality [#62](#f-62) and [#63](#f-63) and soft
+  requirement 6
 - [BIP-39](https://github.com/bitcoin/bips/blob/master/bip-0039.mediawiki),
   [SLIP-0010](https://github.com/satoshilabs/slips/blob/master/slip-0010.md),
   [BIP-174 (PSBT)](https://github.com/bitcoin/bips/blob/master/bip-0174.mediawiki),
