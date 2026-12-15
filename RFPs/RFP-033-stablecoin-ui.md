@@ -326,7 +326,7 @@ let users inspect these effects when opening, adjusting or closing a position.
 #### Reflexive Stablecoin Protocol (RFP-013)
 
 This interface operates the RFP-013 program and calls it through the RFP-013
-Logos core module. The program is implemented in
+module. The program is implemented in
 [logos-blockchain/lez-programs](https://github.com/logos-blockchain/lez-programs)
 (`programs/stablecoin`, design in `docs/stablecoin/README.md`). RFP-013 owns the
 core module and CLI, including shared calculations, private account operations
