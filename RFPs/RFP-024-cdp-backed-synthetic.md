@@ -102,6 +102,11 @@ compares these protocols.
   deployment A's `sXMR` and deployment B's `sXMR` are different tokens, though
   they may trade against each other on a DEX. How deployers compete for users is
   out of scope.
+- **Defaults, not caps:** the delivery provides sane, recommended default values
+  for every parameter, but the program does not limit what a deployer can set,
+  unless the protocol mechanism strictly requires it (for example, fee shares
+  cannot add up to more than 100%). Choosing values such as the minimum
+  collateral ratio is the deployer's call.
 - **Branch:** one collateral paired with one synthetic, with its own collateral
   ratio, price feed and debt ceiling, and optionally its own first-loss pool and
   shutdown.
@@ -139,9 +144,10 @@ compares these protocols.
 - **Delay:** the core enforces a minimum delay per role, fixed at deployment
   (zero allowed), so holders can read the delay without auditing the controller.
 - **Rules in every mode:** renouncing a role is one way; transferring a role
-  takes two steps (nominate, then the new controller accepts); bounds live in
-  the code and not with the controller (a floor on the collateral ratio, caps on
-  fees, a maximum pause length); no role can move a position's collateral or
+  takes two steps (nominate, then the new controller accepts); the deployer sets,
+  at deployment, bounds on what each controller can change (for example a floor
+  on the collateral ratio, caps on fees, a maximum pause length), and the code
+  enforces them so the controller cannot widen them; no role can move a position's collateral or
   stop a borrower from repaying and withdrawing; every change and every
   controller change emits an event; and a renounced role is only as final as the
   program upgrade role, so a front end shows each lever's effective mode as the
@@ -233,7 +239,7 @@ they build against, and how a change to its interface would be absorbed.
     which peg mechanisms should the software provide, and should it include a
     rate mechanism (changing a borrowing rate or fee to move demand for the
     synthetic)? Which oracle limits, such as maximum price age and maximum jump,
-    are fixed in code, and which does the deployer set through the oracle role?
+    are fixed at deployment, and which can the oracle role change later?
 13. **Protocol token roles.** Which roles can the protocol token play in the
     software: carrying the votes and vetoes of a governance program, receiving
     fees or rewarding first-loss depositors, or acting as a backstop in the loss
@@ -324,7 +330,7 @@ These are subject to changes as we progress with the RFP selection process.
     as the controller. A test or demo shows the interface working with the
     RFP-005 multisig as a role's controller.
 07. The rules in Design Decisions hold in every mode: one-way renounce, two-step
-    transfer, bounds in code, no role able to move collateral or block repaying
+    transfer, bounds set at deployment, no role able to move collateral or block repaying
     and withdrawing, events for every change, and a minimum delay per role fixed
     at deployment. The guardian can only pause new minting, its pause expires on
     its own, and repaying, adding collateral, withdrawing excess collateral and
@@ -333,7 +339,7 @@ These are subject to changes as we progress with the RFP selection process.
     debt and never seizes positions. The shutdown role starts an exit path for
     holders and borrowers.
 09. Fees (mint fee and borrower rate) and their recipients are configured per
-    deployment within the bounds in code, and may be zero.
+    deployment within the bounds set at deployment, and may be zero.
 10. A deployment can be configured with a protocol token, which cannot be listed
     as collateral for the deployment's own synthetics.
 11. For each synthetic, outstanding sASSET supply equals the total debt recorded
