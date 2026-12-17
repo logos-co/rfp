@@ -119,8 +119,8 @@ compares these protocols.
 - **Price feeds:** the program must read prices from price accounts in the
   [RFP-019](./RFP-019-twap-oracle.md) oracle price data standard. Which oracle
   strategy it applies on top is Open Question 19.
-- **Infrastructure:** operating price feeds, keepers or any other
-  infrastructure the program relies on is out of scope.
+- **Price feed operation:** operating the price feeds the program reads is out
+  of scope.
 
 ### Platform Dependencies
 
@@ -175,8 +175,7 @@ they build against, and how a change to its interface would be absorbed.
    who pays: every holder of that synthetic, a shared reserve, or nobody, in
    which case the synthetic trades below its price?
 6. **Liquidation path.** Which liquidation path should the software provide: a
-   first-loss pool, an auction (for example the
-   [RFP-014](./RFP-014-liquidation-auction-engine.md) engine) or both? Who
+   first-loss pool, an auction (see Open Question 21) or both? Who
    triggers it, and what does the trigger receive? In a keeper-based CDP, a
    liquidator buys the synthetic on the market, repays the debt and claims the
    collateral at a discount. For a synthetic that tracks a volatile asset and
@@ -236,6 +235,19 @@ they build against, and how a change to its interface would be absorbed.
 20. **Position state.** Should position state be public, so that any account can
     check a position's c-ratio and trigger its liquidation? If positions can be
     private, how are undercollateralised positions found and liquidated?
+21. **Auction engine.** Should liquidations use the
+    [RFP-014](./RFP-014-liquidation-auction-engine.md) Liquidation & Auction
+    Engine, with this program implementing its host interface, alone or next to
+    a first-loss pool? Or should the program carry its own liquidation logic?
+22. **Data collection.** What data does the mini-app need to collect to display
+    the information users rely on for their decisions? Does any of it require
+    long-lasting or large-scale data collection, usually provided by
+    centralised indexers in other DeFi ecosystems? If so, how can a fully
+    sovereign path be provided, as per the Logos ethos?
+23. **History.** Building on Open Question 22: should the mini-app show history
+    per position (collateral, debt and c-ratio over time) and per synthetic
+    (price, total debt, debt ceilings and each collateral's share)? If so, how is
+    that history collected and kept on the sovereign path?
 
 ## ⚠️ Identified Risks
 
@@ -269,6 +281,11 @@ they build against, and how a change to its interface would be absorbed.
   current LEZ, so whether it works as a role's controller is not verified.
 - **Liquidation economics:** the incentive may not cover the cost of triggering
   a liquidation, including reverted attempts and MEV.
+- **Centralised data collection:** some information users need for their
+  decisions, such as history, may require long-lasting or large-scale data
+  collection, which other DeFi ecosystems usually get from centralised indexers.
+  Relying on such a service would break the fully sovereign path expected by the
+  Logos ethos, and would expose users' queries to a third party.
 
 ## ✅ Technical Request
 
