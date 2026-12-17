@@ -75,7 +75,7 @@ redemption price, the rate goes positive and the redemption price drifts up. The
 redemption price, in turn, changes the incentive for market participants to
 mint, repay or hold the token.
 
-The protocol follows the RAI design with these key components: collateralized
+The protocol follows the RAI design with these key components: collateralised
 debt positions (SAFEs) that track collateral, normalized debt, and accumulated
 rates; a redemption price that drifts based on a computed redemption rate;
 stability fees that accrue continuously via rate accumulation; and a feedback
@@ -107,7 +107,7 @@ Architecture).
 #### Functionality
 
 1. Users can lock reference token collateral and generate stablecoin debt
-   against it. All positions must maintain a minimum collateralization ratio.
+   against it. All positions must maintain a minimum collateralisation ratio.
    Users can add or remove collateral and repay debt subject to safety
    constraints.
 
@@ -120,7 +120,7 @@ Architecture).
    rate is adjustable through the admin authority (F7, R4) and applies uniformly
    to all positions.
 
-4. Positions cannot be modified in ways that would push their collateralization
+4. Positions cannot be modified in ways that would push their collateralisation
    ratio below the liquidation threshold. Read-only queries are always
    permitted.
 
@@ -152,7 +152,7 @@ Architecture).
    fewer features than the GUI mini-app but must support all essential
    operations.
 
-4. Users can view current collateralization ratio, minimum safe ratio, and
+4. Users can view current collateralisation ratio, minimum safe ratio, and
    projected outcomes of operations before executing them.
 
 5. Users can view current redemption rate, redemption price, and projected debt
@@ -169,7 +169,7 @@ Architecture).
 
 1. All financial calculations use sufficient precision to prevent overflow.
    Critical invariants include: total stablecoin minted equals sum of all
-   position debts; collateralization ratios are enforced after every modifying
+   position debts; collateralisation ratios are enforced after every modifying
    operation.
 
 2. The feedback controller must include safeguards against integral windup and
@@ -235,7 +235,7 @@ If possible.
 1. Multi-oracle redundancy for price feeds, with fallback when primary is stale.
 
 2. Formal verification of critical invariants, with the verification reports
-   published alongside the codebase: a position with collateralization ratio
+   published alongside the codebase: a position with collateralisation ratio
    above the minimum cannot be liquidated; total stablecoin supply equals total
    debt across all positions.
 
@@ -290,7 +290,7 @@ For every protocol operation (lock collateral, mint, repay, withdraw):
 
 #### What is public (observable on-chain)
 
-- All position state: collateral amounts, debt amounts, collateralization
+- All position state: collateral amounts, debt amounts, collateralisation
   ratios.
 - All protocol operations and their amounts.
 - Price feeds and rate update events.
