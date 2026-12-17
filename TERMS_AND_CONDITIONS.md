@@ -1,16 +1,18 @@
 # Logos RFP Program – Terms & Conditions
 
-**Last updated:** 21 July 2026
+**Last updated:** 17 December 2026
 
 These Terms and Conditions ("Terms") are entered into by and between **Logos
 Collective Association**, Baarerstrasse 10, 6300 Zug, Switzerland ("Logos",
 "we", or "us") and any individual or legal entity participating in the Program,
-including by submitting any proposal to the Logos RFP Program GitHub repository
-("you", or "Applicant") (each a "Party" and together the "Parties").
+including by expressing interest in an RFP or submitting any proposal to the
+Logos RFP Program, whether through the Logos RFP Program GitHub repository or by
+email ("you", or "Applicant") (each a "Party" and together the "Parties").
 
 By making a Submission to the Program through the relevant Program GitHub
-repositories or any other platform designated by Logos, you acknowledge that you
-have read, understood, and agree to be bound by these Terms.
+repositories, by email to the address designated by Logos for that purpose, or
+through any other platform designated by Logos, you acknowledge that you have
+read, understood, and agree to be bound by these Terms.
 
 You can contact us about these Terms in case you have any questions:
 [ecosystem@logos.co](mailto:ecosystem@logos.co)
@@ -40,21 +42,20 @@ ecosystem through reusable open-source work and credible "social-proof" of
 ecosystem progress.
 
 **Logos role.** Logos acts solely as the grantor by identifying proposed
-outcomes through RFP specifications, evaluating submissions, and awarding
-grants. The Logos technology stack is made available as open-source
-infrastructure intended for independent use by developers. Logos and its
-Affiliates support the growth of the ecosystem but do not custody or control
-users' assets and do not build, deploy, host, operate or control any software,
-protocol, application or infrastructure developed under the Program, and, except
-for an RFP specification expressly designated for integration into a
-Logos-maintained framework or repository, does not publish or maintain such
-software.
+outcomes through RFP documents, evaluating submissions, and awarding grants. The
+Logos technology stack is made available as open-source infrastructure intended
+for independent use by developers. Logos and its Affiliates support the growth
+of the ecosystem but do not custody or control users' assets and do not build,
+deploy, host, operate or control any software, protocol, application or
+infrastructure developed under the Program, and, except for an RFP document
+expressly designated for integration into a Logos-maintained framework or
+repository, does not publish or maintain such software.
 
-**RFP Specifications.** RFPs are typically identified through analysis of gaps
-in the Logos ecosystem, by reference to the categories of infrastructure and
+**RFP Documents.** RFPs are typically identified through analysis of gaps in the
+Logos ecosystem, by reference to the categories of infrastructure and
 applications commonly found in mature blockchain ecosystems, and to technical
 dependencies between components, where one RFP may build on a primitive
-delivered under another. RFP specifications are typically informed by existing
+delivered under another. RFP documents are typically informed by existing
 approaches and implementations in other ecosystems and by functional
 requirements. Considerations may include open-source delivery, trust
 minimisation and non-custodial design, however, these are indicative rather than
@@ -68,20 +69,19 @@ discretion over what, when and on what subject to publish an RFP and nothing in
 this description limits that discretion.
 
 An RFP is not a commitment nor should it be construed as an intention by Logos
-to build, deploy, operate or maintain anything. RFP specifications published
-under the Program describe outcomes that may benefit the Logos ecosystem, and
-they are proposals rather than instructions. The requirements in an RFP
-specification define the properties a successful outcome must satisfy and are
-the criteria against which Submissions are evaluated and against which
-milestones are assessed under the relevant Grant agreement; the design and
-implementation approach remains the applicant's. Logos makes no representations
-as to the legal or regulatory treatment of an RFP specification, or of any
-implementation of it, in any jurisdiction. Nothing in an RFP specification
-constitutes legal, regulatory, financial or technical advice and each Applicant
-must obtain its own advice before implementing a specification. Each recipient
-of a grant under the Program remains responsible for determining whether and how
-it can implement an RFP specification consistently with its own legal and
-regulatory obligations.
+to build, deploy, operate or maintain anything. RFP documents published under
+the Program describe outcomes that may benefit the Logos ecosystem, and they are
+proposals rather than instructions. The requirements in an RFP document define
+the properties a successful outcome must satisfy and are the criteria against
+which Submissions are evaluated and against which milestones are assessed under
+the relevant Grant agreement; the design and implementation approach remains the
+applicant's. Logos makes no representations as to the legal or regulatory
+treatment of an RFP document, or of any implementation of it, in any
+jurisdiction. Nothing in an RFP document constitutes legal, regulatory,
+financial or technical advice and each Applicant must obtain its own advice
+before implementing an RFP document. Each recipient of a grant under the Program
+remains responsible for determining whether and how it can implement an RFP
+document consistently with its own legal and regulatory obligations.
 
 Teams that undertake an RFP act independently. They are solely responsible and
 retain the discretion concerning the approach for designing, building and
@@ -102,7 +102,7 @@ Acceptance of a submission or payment of a grant does not constitute an
 endorsement, audit, security review, or warranty of that software by Logos.
 
 Logos retains sole and absolute discretion over the design of the Program, the
-content and nature of any RFP specifications, the evaluation of Submissions, the
+content and nature of any RFP documents, the evaluation of Submissions, the
 selection (or non-selection) of Applicants, and the award or non-award of any
 Grant. No Applicant will have any entitlement to receive a Grant.
 
@@ -152,9 +152,10 @@ In these terms, the following capitalised terms have the meaning set out below:
   Affairs ("SECO")), or any other governmental authority having jurisdiction
   over the Applicant.
 
-- **"Submission"** means any proposal, documentation, code, or other materials
-  submitted by an Applicant in connection with the Program, including
-  submissions made through the Program GitHub repository.
+- **"Submission"** means any expression of interest, proposal, roadmap, pricing,
+  documentation, code, or other materials submitted by an Applicant in
+  connection with the Program, including submissions made through the Program
+  GitHub repository or by email.
 
 ______________________________________________________________________
 
@@ -213,28 +214,36 @@ ______________________________________________________________________
 ### Only one submission per RFP
 
 Each Submission shall target only one RFP as defined in the relevant RFP
-specification. A team or individual may submit to multiple RFPs, but are limited
-to providing one proposal per RFP.
+document. A team or individual may submit to multiple RFPs, but are limited to
+providing one proposal per RFP.
 
 ### Manner of submissions
 
-Submissions must be made through the Program GitHub repository workflow, as
-indicated in the applicable RFP specification or an alternative platform as
-communicated by Logos.
+Submissions must be made through the Program GitHub repository workflow or by
+email to ecosystem@logos.co, as indicated in the applicable RFP document, or
+through an alternative platform as communicated by Logos.
+
+The Program may operate in stages, as described in the Program GitHub
+repository. An Applicant may first be asked only for an expression of interest.
+Logos may then, at its discretion, invite the Applicant to continue and to
+provide further information, including a roadmap, technical commitments,
+pricing, and timeline. Logos may decide not to pursue an Applicant at any stage,
+for the relevant RFP and/or for future RFPs, without liability.
 
 ### Submission requirements
 
 A valid Submission must satisfy all of Logos' requirements as set out in the
-relevant RFP specification and the applicable submission template, including,
-where requested, identification of the relevant RFP, project and team
-information, contact details, a description of the proposed work, technical
-approach, milestone structure and timeline, requested budget, relevant
-experience, and any other information or materials specified by Logos for that
+relevant RFP document and the applicable submission template for the relevant
+stage, including, where requested, identification of the relevant RFP, team
+information, contact details, relevant experience, motivation, the Applicant's
+intended long-term involvement with Logos, a description of the proposed work,
+technical approach, roadmap, milestone structure and timeline, requested budget
+or pricing, and any other information or materials specified by Logos for that
 RFP.
 
 Logos reserves the right not to review any incomplete or partial Submissions or
 any Submission that does not meet the mandatory requirements of the applicable
-RFP specification or submission template.
+RFP document or submission template.
 
 ### Open source licensing
 
@@ -244,12 +253,17 @@ unless otherwise agreed in writing.
 
 ### Public and non-confidential nature of Submissions
 
-Applicants acknowledge that all Submissions are made on a voluntary, public, and
-non-confidential basis. The content of a Submission may be publicly visible in
-the relevant repository and may be viewed, commented on and discussed in
-accordance with GitHub functionality. Applicants are solely responsible for
-ensuring that no confidential or sensitive information is included in their
-Submission.
+Applicants acknowledge that all Submissions are made on a voluntary and
+non-confidential basis. A Submission made through the Program GitHub repository
+is public: its content may be publicly visible in the relevant repository and
+may be viewed, commented on and discussed in accordance with GitHub
+functionality. A Submission made by email, or information shared privately at a
+later stage of the Program (such as a roadmap or pricing), is not published by
+Logos in the Program GitHub repository, but may be shared by Logos with its
+personnel, Affiliates, advisors and contractors for the purposes of the Program,
+and is not subject to any obligation of confidentiality on Logos unless agreed
+in writing. Applicants are solely responsible for ensuring that no confidential
+or sensitive information is included in their Submission.
 
 ______________________________________________________________________
 
@@ -277,21 +291,21 @@ ______________________________________________________________________
 ### Eligibility for evaluation
 
 Only Submissions that satisfy all mandatory requirements and success criteria
-defined in the applicable RFP specification will be considered for evaluation.
+defined in the applicable RFP document will be considered for evaluation.
 
 ### Evaluation process
 
 Logos (and, where applicable, designated judges or advisors) will evaluate
-Submissions against the criteria set out in the relevant RFP specification and
-any additional criteria Logos considers relevant in its sole discretion, which
-may include technical feasibility, ecosystem impact, budget availability, team
+Submissions against the criteria set out in the relevant RFP document and any
+additional criteria Logos considers relevant in its sole discretion, which may
+include technical feasibility, ecosystem impact, budget availability, team
 experience, compliance considerations, reputational risk, or any other criteria
 it deems appropriate.
 
-The evaluation process may involve written dialogue between a Logos
-representative and the Applicant during which Logos may request clarifications,
-suggest revisions to milestones, budget, technical scope, or request additional
-documentation.
+The evaluation process may involve written or oral dialogue, including
+interviews and technical discussions, between a Logos representative and the
+Applicant during which Logos may request clarifications, suggest revisions to
+milestones, budget, technical scope, or request additional documentation.
 
 ### Discretion and no obligation
 
@@ -346,10 +360,11 @@ ______________________________________________________________________
 ## Milestone Structure and Post-Acceptance Workflow
 
 Unless agreed otherwise, the project will operate on a milestone-based structure
-as described in the Submission and finalised in the Grant Agreement. The
-milestone descriptions included in the Submission serve as a basis for
-discussion and may be modified, refined or replaced during review or negotiation
-prior to formalisation of the Grant Agreement.
+as described in the Submission (including any roadmap provided at a later stage
+of the Program) and finalised in the Grant Agreement. The milestone descriptions
+included in the Submission serve as a basis for discussion and may be modified,
+refined or replaced during review or negotiation prior to formalisation of the
+Grant Agreement.
 
 ______________________________________________________________________
 
@@ -397,7 +412,7 @@ ______________________________________________________________________
 Logos reserves the right, at any time and in its sole discretion, to:
 
 - modify these Terms;
-- modify any RFP specification or Program rules;
+- modify any RFP document or Program rules;
 - adjust Grant amounts, indicative funding ranges, or milestone payment
   structures applicable to any RFP or the Program;
 - cancel individual RFPs; or
