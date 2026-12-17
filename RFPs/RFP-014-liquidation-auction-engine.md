@@ -225,7 +225,7 @@ reviewed in the last phase of the RFP selection process.
 - DeFi protocol design: liquidation systems, auction mechanisms, CDP protocols,
   reflexive stablecoins and synthetic assets
 - Oracle integration and price feed security
-- Front-end development for DeFi applications
+- Qt, QML and C++ front-end development (Logos ui modules) for DeFi applications
 
 ## ⏱ Timeline Expectations
 
