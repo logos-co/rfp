@@ -1,5 +1,5 @@
 ---
-note: This metadata is for internal programme tracking only. It is not part of this specification and does not form part of its requirements.
+note: This metadata is for internal programme tracking only. It is not part of this document and does not form part of its requirements.
 id: RFP-024
 title: CDP-Backed Synthetic Assets
 tier: L
@@ -16,18 +16,18 @@ dependencies:
 
 > **Status:** Draft. This RFP is not yet open for expressions of interest.
 
-> **Note.** This specification describes an outcome that may benefit the Logos
+> **Note.** This document describes an outcome that may benefit the Logos
 > ecosystem. It is a proposal rather than an instruction. Its requirements
 > reflect the technical compatibility with the Logos technology stack and are
 > the criteria against which proposals and milestones are evaluated. Logos makes
-> no representation as to the legal or regulatory treatment of this
-> specification or any implementation of it in any jurisdiction.
+> no representation as to the legal or regulatory treatment of this document or
+> any implementation of it in any jurisdiction.
 >
 > Teams implementing it are solely responsible for (i) assessing the risks and
 > implications of what they build; (ii) obtaining their own professional advice;
-> and (iii) complying with any legal and regulatory requirements that apply to
-> them. Software developed under the Program is published and maintained by its
-> developers, not by Logos.
+> and (iii) for complying with any legal and regulatory requirements that apply
+> to them. Software developed under the Program is published and maintained by
+> its developers, not by Logos.
 >
 > Anyone who chooses to deploy, host, operate or use software developed under
 > the Program, whether or not they were awarded a grant under the Program, does
@@ -130,7 +130,7 @@ compares these protocols.
 ### Platform Dependencies
 
 The program depends on the capabilities below on LEZ testnet 0.4, with status as
-at the date of this specification. Specific RFPs are named only as illustrative
+at the date of this document. Specific RFPs are named only as illustrative
 examples. Proposals state which implementation of each capability they build
 against, and how a change to its interface would be absorbed.
 
@@ -382,13 +382,13 @@ All code must be released under the **MIT+Apache2.0 License**.
 - [Synthetix: Hadar release synths](https://blog.synthetix.io/new-synths-update-for-the-upcoming-hadar-release/)
 
 The Resources listed above, and any third-party material referred to elsewhere
-in this specification, are for informational purposes only and are intended
-solely as guidance regarding tools or other artefacts that may be relevant to
-preparing a Submission under the Program. They may include, or may refer to,
-earlier published specifications, some of which may have received Submissions.
-Logos does not endorse or approve, and makes no representation regarding, any
-Submission or referenced material. It is ultimately the Applicant’s
-responsibility to determine whether, and how, if at all, to use any Resource.
+in this document, are for informational purposes only and are intended solely as
+guidance regarding tools or other artefacts that may be relevant to preparing a
+Submission under the Program. They may include, or may refer to, earlier
+published RFP documents, some of which may have received Submissions. Logos does
+not endorse or approve, and makes no representation regarding, any Submission or
+referenced material. It is ultimately the Applicant’s responsibility to
+determine whether, and how, if at all, to use any Resource.
 
 ## ✏️ How to Apply
 
