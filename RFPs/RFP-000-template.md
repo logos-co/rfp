@@ -24,12 +24,12 @@ dependencies:
 
 # RFP-000 — Project Title
 
-> **Note.** This specification describes an outcome that may benefit the Logos
+> **Note.** This document describes an outcome that may benefit the Logos
 > ecosystem. It is a proposal rather than an instruction. Its requirements
 > reflect the technical compatibility with the Logos technology stack and are
 > the criteria against which proposals and milestones are evaluated. Logos makes
-> no representation as to the legal or regulatory treatment of this
-> specification or any implementation of it in any jurisdiction.
+> no representation as to the legal or regulatory treatment of this document or
+> any implementation of it in any jurisdiction.
 >
 > Teams implementing it are solely responsible for (i) assessing the risks and
 > implications of what they build; (ii) obtaining their own professional advice;
@@ -200,17 +200,17 @@ List all the relevant resources that can be useful to understand more about the
 RFP/related work.
 
 The Resources listed above, and any third-party material referred to elsewhere
-in this specification, are for informational purposes only and are intended
-solely as guidance regarding tools or other artefacts that may be relevant to
-preparing a Submission under the Program. They may include, or may refer to,
-earlier published specifications, some of which may have received Submissions.
-Logos does not endorse or approve, and makes no representation regarding, any
-Submission or referenced material. It is ultimately the Applicant’s
-responsibility to determine whether, and how, if at all, to use any Resource.
+in this document, are for informational purposes only and are intended solely as
+guidance regarding tools or other artefacts that may be relevant to preparing a
+Submission under the Program. They may include, or may refer to, earlier
+published RFP documents, some of which may have received Submissions. Logos does
+not endorse or approve, and makes no representation regarding, any Submission or
+referenced material. It is ultimately the Applicant’s responsibility to
+determine whether, and how, if at all, to use any Resource.
 
 ## ✏️ How to Apply
 
-Applying is a staged process, the same for all applicants. See
+Applying is a staged process. See
 [How the Process Works](../README.md#how-the-process-works) for what to share
 when expressing interest, and for what happens next.
 

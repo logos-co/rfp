@@ -147,10 +147,9 @@ All participants are bound by the
 
 - Logos acts solely as grantor. It does not custody users' assets and does not
   build, deploy, host, operate or control software developed under the Program.
-- RFP specifications are proposals, not instructions, and are not legal,
-  regulatory, financial or technical advice. Publishing an RFP is not a
-  commitment nor an intention by Logos to build, deploy, operate or maintain
-  anything.
+- RFP documents are proposals, not instructions, and are not legal, regulatory,
+  financial or technical advice. Publishing an RFP is not a commitment nor an
+  intention by Logos to build, deploy, operate or maintain anything.
 - Teams act independently and are responsible for what they build. Logos makes
   no representation as to their legal or regulatory treatment, and each team
   must obtain its own advice before implementing one. Teams retain full
