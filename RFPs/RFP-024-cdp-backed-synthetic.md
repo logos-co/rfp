@@ -84,7 +84,7 @@ compares these protocols.
 - **Open to competing deployments:** anyone can deploy the program as it is, with
   their own configuration, so that deployments can compete. This needs no
   permission and no change to the program, especially once audited.
-- **Multi-synthetic:** the software issues synthetics for many assets, each
+- **Multi-synthetic:** the software issues synthetics sASSET for many assets, each
   priced from a feed. It is not limited to a single stablecoin, fiat-pegged or
   not.
 - **Sound state:** collateral, debt and any pool accounting invariants always
@@ -97,8 +97,7 @@ compares these protocols.
 - **Software, not a product or factory:** there is no central party, and any
   deployer can modify the software before deploying. A deployer is whoever takes
   the output of this RFP and runs it.
-- **Competing deployments:** this RFP does not aim for a large number of
-  deployments. It requires that a competitor can deploy the same program with no
+- **Competing deployments:** a competitor can deploy the same program with no
   change to it. Deployments share nothing (state, tokens or authorities), so
   deployment A's `sXMR` and deployment B's `sXMR` are different tokens, though
   they may trade against each other on a DEX. How deployers compete for users is
