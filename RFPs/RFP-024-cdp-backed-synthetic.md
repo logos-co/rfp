@@ -92,8 +92,7 @@ compares these protocols.
 - **Sound state:** collateral, debt and any pool accounting invariants always
   hold.
 - **Private by default:** holding sASSET and collateral in private accounts, and
-  interacting with the program from them, is the default. Position state stays
-  public so that anyone can check a position and trigger its liquidation.
+  interacting with the program from them, is the default.
 
 ## 🧩 Design Decisions and Technical Constraints
 
@@ -120,8 +119,6 @@ compares these protocols.
 - **Price feeds:** the program must read prices from price accounts in the
   [RFP-019](./RFP-019-twap-oracle.md) oracle price data standard. Which oracle
   strategy it applies on top is Open Question 19.
-- **Public position state:** by design, so that any account can check a
-  position's c-ratio and trigger its liquidation.
 - **Infrastructure:** operating price feeds, keepers or any other
   infrastructure the program relies on is out of scope.
 
@@ -236,6 +233,9 @@ they build against, and how a change to its interface would be absorbed.
     n price accounts and publishes the result in the same format, so that to
     the program it is one more source? Which of these limits are fixed at
     deployment, and which can the oracle role change later?
+20. **Position state.** Should position state be public, so that any account can
+    check a position's c-ratio and trigger its liquidation? If positions can be
+    private, how are undercollateralised positions found and liquidated?
 
 ## ⚠️ Identified Risks
 
@@ -324,9 +324,9 @@ These are subject to changes as we progress with the RFP selection process.
     credit to a private account being delivered in the same transaction.
 12. Users hold sASSET and collateral in private accounts and interact with the
     program from them by default, with no action needed to get that privacy.
-    Position state is held in public accounts, and before a user confirms an
-    operation from a private account, the GUI shows what will be recorded in
-    public state.
+    Before a user confirms an operation from a private account, the GUI shows
+    what will be recorded in public state, including position state as decided
+    under Open Question 20.
 13. sASSET and the program expose a documented message interface, so that DEXes,
     lending markets and other LEZ programs can integrate sASSET without changes
     to this program.
