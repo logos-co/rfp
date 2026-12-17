@@ -114,10 +114,6 @@ compares these protocols.
   held by a key or is a program account acting through a call from its program.
   It does not need to know what governance sits behind the account, so a
   multisig, a voting program or any other program can be an authority.
-- **Guardian:** its own fast role. It can pause new minting only, and cannot
-  block repaying, adding collateral, withdrawing excess collateral or
-  liquidating. A pause expires on its own, and unpausing belongs to the risk or
-  shutdown controller.
 - **Delay:** the core enforces a minimum delay per role, fixed at deployment
   (zero allowed), so holders can read the delay without auditing the controller.
 - **Rules in every mode:** renouncing a role is one way; transferring a role
@@ -320,9 +316,7 @@ These are subject to changes as we progress with the RFP selection process.
 07. The rules in Design Decisions hold in every mode: one-way renounce, two-step
     transfer, bounds set at deployment, no role able to move collateral or block repaying
     and withdrawing, events for every change, and a minimum delay per role fixed
-    at deployment. The guardian can only pause new minting, its pause expires on
-    its own, and repaying, adding collateral, withdrawing excess collateral and
-    liquidating stay available.
+    at deployment.
 08. Listing a collateral or synthetic can be reversed by removal, which stops new
     debt and never seizes positions. The shutdown role starts an exit path for
     holders and borrowers.
