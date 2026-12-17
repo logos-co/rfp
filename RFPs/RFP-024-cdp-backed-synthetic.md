@@ -73,10 +73,12 @@ compares these protocols.
 
 - **Permissionless:** anyone can open a position, repay debt, add collateral or
   trigger a liquidation, with no whitelist or special permission.
-- **Configured by the deployer:** each administrative role can be renounced or
-  held by an account the deployer chooses, such as a multisig or a governance
-  program, and the software does not pick a governance model. Authority holders, fee recipients, price feeds and parameter values are
-  set at deployment, and none is hardcoded.
+- **Configured by the deployer:** parameters, fee recipients and price feeds are
+  set by the deployer, and none is hardcoded.
+- **Roles for any authority:** any admin or freeze authority the program needs
+  is divided into distinct roles. The authority for each role may be none, an
+  account, or another program such as a multisig, so that a deployer can use
+  various types of governance (Open Question 14).
 - **Isolation:** a loss is contained to some extent, so that holders are
   not exposed to every collateral and synthetic a deployment lists. How far it
   is contained is Open Questions 1 to 3 and 9, and the answer must fit the
