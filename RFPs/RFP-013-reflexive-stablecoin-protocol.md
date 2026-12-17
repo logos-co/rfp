@@ -67,8 +67,8 @@ controller computes the redemption rate from market data instead of the rate
 being set by governance votes. For a survey of the stablecoin ecosystem and the
 design rationale behind this approach, see the
 [companion appendix](../appendix/appendix-reflexive-stablecoin-ecosystem.md).
-Users lock collateral and mint stablecoins against it. The protocol continuously
-adjusts a redemption rate based on the deviation between market price and
+Users lock collateral with the protocol and mint stablecoins against it. The
+protocol continuously adjusts a redemption rate based on the deviation between market price and
 redemption price. When market price exceeds redemption price, the rate goes
 negative and the redemption price drifts down. When market price is below
 redemption price, the rate goes positive and the redemption price drifts up. The
