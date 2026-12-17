@@ -73,9 +73,9 @@ compares these protocols.
 
 - **Permissionless:** anyone can open a position, repay debt, add collateral or
   trigger a liquidation, with no whitelist or special permission.
-- **Configured by the deployer:** each role is immutable, held by a multisig or
-  held by a governance program, and the software does not pick a governance
-  model. Authority holders, fee recipients, price feeds and parameter values are
+- **Configured by the deployer:** each administrative role can be renounced or
+  held by an account the deployer chooses, such as a multisig or a governance
+  program, and the software does not pick a governance model. Authority holders, fee recipients, price feeds and parameter values are
   set at deployment, and none is hardcoded.
 - **Isolation:** a loss is contained to some extent, so that holders are
   not exposed to every collateral and synthetic a deployment lists. How far it
@@ -107,22 +107,6 @@ compares these protocols.
   unless the protocol mechanism strictly requires it (for example, fee shares
   cannot add up to more than 100%). Choosing values such as the minimum
   collateral ratio is the deployer's call.
-- **Pricing:** the program values collateral and debt from feeds in one common
-  unit. USD feeds are enough: XMR/USD, BTC/USD and ETH/USD,
-  with no direct ETH/XMR feed. Dividing two USD feeds gives the same ratio as a
-  direct feed.
-- **An admin switch per role:** the levers are grouped into roles, and each role
-  has one controller account set at deployment. The core program checks only
-  that the caller is authorised as the role's controller, and does not need to
-  know what kind of account it is. A deployer can therefore set a role to a
-  renounced account (immutable), a multisig program account, or a governance
-  program account whose process (proposal window, delay, vote or veto) must run
-  before a change is accepted, and can mix them across roles. The roles are:
-  program upgrade; listing (collateral list and synth list); risk (collateral
-  ratios, liquidation penalty, debt ceilings); oracle (which price account each
-  pair reads); fees (mint fee, borrower rate, fee recipient); guardian (pause
-  new minting); and shutdown (global settlement). Whether this grouping is
-  right is Open Question 14.
 - **Guardian:** its own fast role. It can pause new minting only, and cannot
   block repaying, adding collateral, withdrawing excess collateral or
   liquidating. A pause expires on its own, and unpausing belongs to the risk or
@@ -238,9 +222,17 @@ they build against, and how a change to its interface would be absorbed.
     software: carrying the votes and vetoes of a governance program, receiving
     fees or rewarding first-loss depositors, or acting as a backstop in the loss
     path? The backstop is optional: Indigo's token has no role in the loss path.
-14. **Role grouping.** Are the seven roles the right split? The grouping is a
-    proposal. Per-role controllers exist in Aave V3 and Morpho Vault V2, but this
-    split is not seen elsewhere.
+14. **Admin roles.** How should the levers be grouped into roles, each with one
+    controller account set at deployment? One proposal: program upgrade; listing
+    (collateral and synthetic lists); risk (collateral ratios, liquidation
+    penalty, debt ceilings); oracle (which price account each pair reads); fees
+    (mint fee, borrower rate, fee recipient); guardian (pause new minting); and
+    shutdown (global settlement). Per-role controllers exist in Aave V3 and
+    Morpho Vault V2, but this split is not seen elsewhere. If the program checks
+    only that the caller is authorised as the role's controller, a deployer can
+    renounce a role, give it to a multisig, or give it to a governance program
+    whose process (proposal window, delay, vote or veto) must run first, and mix
+    these across roles.
 15. **Demonstrated synthetics.** Should one of the demonstrated synthetics be
     `sXMR` or `sZEC`, given that RFP-020 delivers XMR/USD and ZEC/USD feeds on the
     current testnet, or is the choice left to proposals?
@@ -318,11 +310,10 @@ These are subject to changes as we progress with the RFP selection process.
     the collateral is distributed in one transaction, which succeeds or fails as
     a whole. The delivery provides the loss path steps chosen under Open
     Question 5.
-06. Each role in Design Decisions has one controller account, set at deployment,
-    that can be a renounced account, a multisig program account or a governance
-    program account. The core program checks only that the caller is authorised
-    as the controller. A test or demo shows the interface working with the
-    RFP-005 multisig as a role's controller.
+06. Each role (Open Question 14) has one controller account, set at deployment,
+    which can be renounced or be an account the deployer chooses, such as a
+    multisig or a governance program. A test or demo shows the RFP-005 multisig
+    acting as a role's controller.
 07. The rules in Design Decisions hold in every mode: one-way renounce, two-step
     transfer, bounds set at deployment, no role able to move collateral or block repaying
     and withdrawing, events for every change, and a minimum delay per role fixed
