@@ -77,15 +77,16 @@ compares these protocols.
   held by a governance program, and the software does not pick a governance
   model. Authority holders, fee recipients, price feeds and parameter values are
   set at deployment, and none is hardcoded.
-- **Some isolation:** a loss is contained to some extent, so that holders are
+- **Isolation:** a loss is contained to some extent, so that holders are
   not exposed to every collateral and synthetic a deployment lists. How far it
   is contained is Open Questions 1 to 3 and 9, and the answer must fit the
   Permissionless property.
 - **Open to competing deployments:** anyone can deploy the program as it is, with
   their own configuration, so that deployments can compete. This needs no
-  permission and no change to the program.
-- **No unit of account of its own:** every collateral and every synthetic is
-  priced from a feed, and no unit is fixed at a value of 1.
+  permission and no change to the program, especially once audited.
+- **Multi-synthetic:** the software issues synthetics for many assets, each
+  priced from a feed. It is not limited to a single stablecoin, fiat-pegged or
+  not.
 - **Sound state:** collateral, debt and any pool accounting invariants always
   hold.
 - **Private-account capable:** users can hold sASSET and collateral in private
@@ -116,8 +117,8 @@ compares these protocols.
   total collateral (for example 5%). The limit is enforced by blocking a deposit
   that would breach it. Whether the software also supports a separate token per
   branch is Open Question 2.
-- **No unit of account of its own:** the program values collateral and debt from
-  feeds in one common unit. USD feeds are enough: XMR/USD, BTC/USD and ETH/USD,
+- **Pricing:** the program values collateral and debt from feeds in one common
+  unit. USD feeds are enough: XMR/USD, BTC/USD and ETH/USD,
   with no direct ETH/XMR feed. Dividing two USD feeds gives the same ratio as a
   direct feed.
 - **An admin switch per role:** the levers are grouped into roles, and each role
@@ -201,9 +202,10 @@ they build against, and how a change to its interface would be absorbed.
    unit lets a deployer choose a separate token per branch, with each holder
    taking on one collateral's risk only, at the cost of fragmented liquidity.
    Grouping branches is then the deployer's choice.
-3. **Synthetics per deployment.** Does a deployment issue one synthetic or
-   several? If several, what do they share: a first-loss pool, a fee sink, one
-   guardian, one shutdown?
+3. **Synthetics per deployment.** The software issues several synthetics: does
+   one deployment issue them all, or is each synthetic its own deployment of the
+   same program? If one deployment issues several, what do they share: a
+   first-loss pool, a fee sink, one guardian, one shutdown?
 4. **Cross-margin.** Should a position be able to hold several collaterals or
    synthetics: supported, optional or never? It saves capital but joins risks
    that branches keep apart.
@@ -305,8 +307,9 @@ These are subject to changes as we progress with the RFP selection process.
     would breach it.
 03. The program obtains prices from price accounts in the RFP-019 format, checks
     the pair and rejects a price older than its own maximum age, so that the
-    price's age is part of its validity. Collateral and debt are valued in one
-    common unit from feeds, and no unit is fixed at 1.
+    price's age is part of its validity. Each synthetic and each collateral is
+    priced from a feed. A token that can depeg, such as a protocol-issued
+    stablecoin used as collateral or as a base unit, is not valued at par.
 04. A Proxy Oracle program reads one to n price accounts for a pair and
     publishes their median in the RFP-019 format. How it treats missing or stale
     inputs is documented.
