@@ -61,7 +61,6 @@ needed for first publication. Do not write a detailed specification.
 Explain things like:
 
 - What needs to be built, in one sentence (e.g. "verify Ethereum state on LEZ")
-- Approximate size (tier)
 - Why it matters
 - How it strengthens the Logos ecosystem
 - The type of team likely to succeed
@@ -102,11 +101,22 @@ Constraints can be a way to express a desired property more precisely. For
 example, "trustless asset holding" becomes "no multi-sig or committee
 custodians".
 
+### Platform Dependencies
+
+Explain each entry of the `dependencies` list in the frontmatter: what the RFP
+needs from it, and why. Soft dependencies (nice-to-have, stubbable with a
+placeholder, or merely better once available) are described here only. If the
+RFP is standalone, remove this subsection.
+
 ## ❓ Open Questions
 
 Design, product, protocol and other questions that remain open, including where
 several paths have been identified. Listing them enables applicants to address
 them by proposing technical solutions, or an approach to defining a solution.
+
+Write them as a numbered list of questions. Optional features and other
+non-mandatory requirements are also worded as questions, not as soft
+requirements. Cross-reference them where relevant, e.g. "see Open Question 1".
 
 Applicants are expected to give their approach and position on each open
 question in their roadmap.
@@ -114,61 +124,60 @@ question in their roadmap.
 ## ⚠️ Identified Risks
 
 Any risk that has been identified, so that applicants can provide steps to
-address or mitigate it.
+address or mitigate it. Write each as a bold-labelled bullet, e.g.
+`- **Label:** risk`.
 
 ## ✅ Technical Request
 
-Added when the RFP requirements are defined, not at first publication. Leave
-this section out until then.
+<!--
+Added when the RFP requirements are defined, not at first publication. Leave this section out until then.
 
-This is not a FURPS list and does not describe a specific design behaviour. List
-the final high-level properties, with specific criteria regarding implementation
-where they matter, such as trust assumptions, privacy, and architecture. Each
-item should be something an applicant can commit to and a reviewer can check.
+This is not a FURPS list and does not describe a specific design behaviour. List the final high-level properties, with specific criteria regarding implementation where they matter, such as trust assumptions, privacy, and architecture. Each item should be something an applicant can commit to and a reviewer can check. Number the items (01, 02, ...) so that they can be cross-referenced, e.g. "Technical Request item 05". Suggested last item: "Every requirement in this section has at least one corresponding test."
+-->
+
+These are subject to changes as we progress with the RFP selection process.
 
 ### Standard Deliverables
 
-Standard deliverables for Logos apps (adapt as needed, remove what does not
-apply). Applicants confirm in their roadmap how they deliver each.
+These deliverables are usually expected from most RFP. Exact commitment will be
+reviewed in the last phase of the RFP selection process.
 
-01. Provide a Logos core module with a contract API that contains the core
-    business logic, to enable other parties to build their own clients and
-    interact with the on-chain program (if any).
-02. Provide a Logos mini-app GUI with local build instructions, downloadable
-    assets, loadable in Logos Basecamp.
-03. Publish all produced modules in a catalogue, available for users to install
-    in Basecamp and `logosctl`.
-04. Provide a CLI that covers core functionality of the program. The CLI may
+01. A Logos core module with a contract API that contains the core business
+    logic, to enable other parties to build their own clients and interact with
+    the on-chain program (if any). It runs headless in Logos Core.
+02. A Logos mini-app GUI with local build instructions, downloadable assets,
+    loadable in Logos Basecamp.
+03. All produced modules published in a catalogue, available for users to
+    install in Basecamp and `logosctl`.
+04. A CLI using the Logos Core headless framework and the core module. It may
     have fewer features than the GUI mini-app but must support all essential
     operations.
-05. Provide an IDL for the LEZ program, using
-    [SPEL](https://github.com/logos-co/spel).
-06. Document compute unit usage of each operation (LEZ's per-transaction compute
-    budget may change during testnet).
+05. An IDL for the LEZ program, using [SPEL](https://github.com/logos-co/spel).
+06. Documented compute unit usage of each operation (LEZ's per-transaction
+    compute budget may change during testnet).
 07. The LEZ program is delivered for LEZ testnet 0.4: it is deployed and tested
     on LEZ testnet 0.4.
 08. Any other Logos component used as a dependency, including Basecamp, uses the
     testnet 0.4 release.
 09. If a LEZ program is delivered, end-to-end integration tests run against a
-    LEZ sequencer (standalone mode) and are included in CI.
-10. CI must be green on the default branch.
+    LEZ sequencer (standalone mode) with `RISC0_DEV_MODE=0` and are included in
+    CI.
+10. CI is green on the default branch.
 11. A README documents end-to-end usage: deployment steps, program addresses,
     and step-by-step instructions for interacting with the program via CLI and
     mini-app.
-12. Provide documentation in repo for the Logos module/library, covering the
-    developer integration journey, including an API reference for the core
-    module(s).
-13. Provide documentation in repo for the CLI, covering the core operator/user
-    journey.
-14. Provide Figma designs or equivalent for all GUI artifacts.
-15. Provide a privacy and anonymisation properties document covering: what
-    on-chain state and transaction data is visible to observers; what data is
-    protected when the private account path is used; trust assumptions,
-    specifying which guarantees are enforced by the on-chain program and which
-    depend on correct client behaviour; and what happens if a user bypasses the
-    expected interaction path.
-16. Provide a design decision log in repo recording each major design decision
-    and choice: the context, the options considered, the option chosen, and the
+12. Documentation in repo for the core module, covering the developer
+    integration journey, including an API reference.
+13. Documentation in repo for the CLI, covering the core operator/user journey.
+14. Figma designs or equivalent for all GUI artifacts.
+15. A privacy and anonymisation properties document covering: what on-chain
+    state and transaction data is visible to observers; what data is protected
+    when the private account path is used; trust assumptions, specifying which
+    guarantees are enforced by the on-chain program and which depend on correct
+    client behaviour; and what happens if a user bypasses the expected
+    interaction path.
+16. A design decision log in repo recording each major design decision and
+    choice: the context, the options considered, the option chosen, and the
     rationale and trade-offs. The log is updated as decisions are made and is
     current at each milestone delivery.
 
