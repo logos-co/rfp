@@ -82,8 +82,9 @@ compares these protocols.
   not exposed to every collateral and synthetic a deployment lists. How far it
   is contained is Open Questions 1 to 3 and 9, and the answer must fit the
   Permissionless property.
-- **Independent deployments:** deployments share no state, tokens or
-  authorities.
+- **Open to competing deployments:** anyone can deploy the program as it is, with
+  their own configuration, so that deployments can compete. This needs no
+  permission and no change to the program.
 - **No unit of account of its own:** every collateral and every synthetic is
   priced from a feed, and no unit is fixed at a value of 1.
 - **Sound state:** collateral, debt and any pool accounting invariants always
@@ -95,9 +96,13 @@ compares these protocols.
 
 - **Software, not a product or factory:** there is no central party, and any
   deployer can modify the software before deploying. A deployer is whoever takes
-  the output of this RFP and runs it. Deployments share nothing: deployment A's
-  `sXMR` and deployment B's `sXMR` are different tokens. How deployers compete
-  for users is out of scope.
+  the output of this RFP and runs it.
+- **Competing deployments:** this RFP does not aim for a large number of
+  deployments. It requires that a competitor can deploy the same program with no
+  change to it. Deployments share nothing (state, tokens or authorities), so
+  deployment A's `sXMR` and deployment B's `sXMR` are different tokens, though
+  they may trade against each other on a DEX. How deployers compete for users is
+  out of scope.
 - **Branch:** one collateral paired with one synthetic, with its own collateral
   ratio, price feed and debt ceiling, and optionally its own first-loss pool and
   shutdown.
