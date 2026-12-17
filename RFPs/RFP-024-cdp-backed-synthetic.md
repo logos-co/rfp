@@ -55,7 +55,7 @@ liquidation threshold are liquidated. The software is a program that anyone can
 deploy: each deployer chooses, for each administrative role, whether it is
 immutable, held by a multisig or held by a governance program. The team likely
 to succeed has CDP protocol design experience (Maker, Synthetix, Indigo or
-similar) and has integrated price oracles.
+similar).
 
 ## 🔥 Why This Matters
 
@@ -418,7 +418,7 @@ reviewed in the last phase of the RFP selection process.
 
 - CDP and stablecoin protocol design (MakerDAO, Synthetix, Indigo or similar),
   in particular liquidation and first-loss mechanics
-- Price oracle integration and manipulation resistance
+- Price-feed failure modes and manipulation resistance
 - RISC Zero zkVM program development in Rust, or Solana/SVM program development
 - Qt, QML and C++ front-end development (Logos ui modules) for DeFi applications
 
