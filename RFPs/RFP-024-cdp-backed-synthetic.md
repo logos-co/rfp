@@ -9,7 +9,7 @@ dependencies:
   - id: RFP-019
     reason: Price feeds are read through the LEZ oracle price data standard defined in RFP-019; RFP-019 (TWAP) and RFP-020 (RedStone) feeds are illustrative sources.
   - id: LEZ-token-program
-    reason: Requires a token program compatible with the LEZ testnet 0.4 actor model, with mint, burn and transfer authorised by PDAs of the deployment, for sASSET and for the collateral held by positions.
+    reason: Requires a token program compatible with the current LEZ testnet actor model, with mint, burn and transfer authorised by PDAs of the deployment, for sASSET and for the collateral held by positions.
 ---
 
 # RFP-024 — CDP-Backed Synthetic Assets
@@ -48,7 +48,7 @@ dependencies:
 ## 🧭 Overview
 
 Build a collateralised debt position (CDP) synthetic-asset protocol on the Logos
-Execution Zone (LEZ), delivered for LEZ testnet 0.4. Users lock collateral in a
+Execution Zone (LEZ). Users lock collateral in a
 position and mint a synthetic token (sASSET) that tracks the price of another
 asset, such as `sETH`, `sBTC`, `sXMR` or `sZEC`, as reported by a price feed.
 Positions that fall below their liquidation threshold are liquidated against a
@@ -129,7 +129,7 @@ compares these protocols.
 
 ### Platform Dependencies
 
-The program depends on the capabilities below on LEZ testnet 0.4, with status as
+The program depends on the capabilities below on the current LEZ testnet, with status as
 at the date of this document. Specific RFPs are named only as illustrative
 examples. Proposals state which implementation of each capability they build
 against, and how a change to its interface would be absorbed.
@@ -137,7 +137,7 @@ against, and how a change to its interface would be absorbed.
 1. **Price feeds.** An ASSET/USD price feed for each demonstrated synthetic,
    sourced from outside LEZ and following the RFP-019 price data standard.
    [RFP-020](./RFP-020-redstone-oracle-adaptor.md) specifies an example and
-   delivers BTC/USD, ETH/USD, SOL/USD, XMR/USD and ZEC/USD feeds on testnet 0.4.
+   delivers BTC/USD, ETH/USD, SOL/USD, XMR/USD and ZEC/USD feeds on the current testnet.
 2. **LEZ token program,** with mint, burn and transfer authorised by PDAs of the
    deployment: for sASSET and for the collateral held by positions.
 3. **Admin and freeze authority (soft).** Bounded admin and freeze capabilities
@@ -171,7 +171,7 @@ against, and how a change to its interface would be absorbed.
    something else?
 7. **Demonstrated synthetics.** Should one of the two demonstrated synthetics be
    `sXMR` or `sZEC`, given that RFP-020 delivers XMR/USD and ZEC/USD feeds on
-   testnet 0.4, or is the choice left to proposals?
+   the current testnet, or is the choice left to proposals?
 8. **Price guards.** Should a synthetic use several price feeds combined by
    median, with a maximum deviation between feeds and a maximum price age? How
    does liquidation behave when the price fails a guard?
@@ -297,7 +297,7 @@ These are subject to changes as we progress with the RFP selection process.
     authorities. The program undergoes an independent third-party security audit
     before any mainnet deployment, and the report is published. Proposals state
     whether the audit is in their scope and budget or procured separately.
-17. At least two synthetics are configured on LEZ testnet 0.4.
+17. At least two synthetics are configured on the current LEZ testnet.
 18. Every requirement in this section has at least one corresponding test.
 
 ### Standard Deliverables
@@ -319,10 +319,10 @@ reviewed in the last phase of the RFP selection process.
 05. An IDL for the LEZ program, using [SPEL](https://github.com/logos-co/spel).
 06. Documented compute unit usage of each operation (LEZ's per-transaction
     compute budget may change during testnet).
-07. The LEZ program is delivered for LEZ testnet 0.4: it is deployed and tested
-    on LEZ testnet 0.4.
+07. The LEZ program is delivered for the current LEZ testnet: it is deployed and
+    tested on it.
 08. Any other Logos component used as a dependency, including Basecamp, uses the
-    testnet 0.4 release.
+    current testnet release.
 09. End-to-end integration tests run against a LEZ sequencer (standalone mode)
     with `RISC0_DEV_MODE=0` and are included in CI.
 10. CI is green on the default branch.
