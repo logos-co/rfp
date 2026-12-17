@@ -9,7 +9,7 @@ dependencies:
   - id: RFP-019
     reason: Price feeds are read through the LEZ oracle price data standard defined in RFP-019; RFP-019 (TWAP) and RFP-020 (RedStone) feeds are illustrative sources.
   - id: LEZ-token-program
-    reason: Requires a token program compatible with the current LEZ testnet actor model, with mint, burn and transfer authorised by PDAs of the deployment, for sASSET, the collateral held by positions and the protocol token.
+    reason: Requires a token program compatible with the current LEZ testnet actor model, with mint, burn and transfer authorised by PDAs of the deployment, for sASSET, the collateral held by positions and any protocol token.
 ---
 
 # RFP-024 — CDP-Backed Synthetic Assets
@@ -114,30 +114,13 @@ compares these protocols.
   held by a key or is a program account acting through a call from its program.
   It does not need to know what governance sits behind the account, so a
   multisig, a voting program or any other program can be an authority.
-- **Delay:** the core enforces a minimum delay per role, fixed at deployment
-  (zero allowed), so holders can read the delay without auditing the controller.
-- **Rules in every mode:** renouncing a role is one way; transferring a role
-  takes two steps (nominate, then the new controller accepts); the deployer sets,
-  at deployment, bounds on what each controller can change (for example a floor
-  on the collateral ratio, caps on fees, a maximum pause length), and the code
-  enforces them so the controller cannot widen them; no role can move a position's collateral or
-  stop a borrower from repaying and withdrawing; every change and every
-  controller change emits an event; and a renounced role is only as final as the
-  program upgrade role, so a front end shows each lever's effective mode as the
-  weaker of its own role and program upgrade.
-- **Protocol token:** a deployment may have a deployer or protocol token where
-  its design needs one. The software supports it as a standard mintable token of
-  the LEZ token program, with mint authority assigned to the deployment, and
-  needs no other feature of it. Its roles are Open Question 13. It cannot be
-  collateral for the deployment's own synthetics. Its distribution and issuance
-  are for the deployer.
-- **Price feeds:** for each pair, the program reads a price account in the
-  [RFP-019](./RFP-019-twap-oracle.md) oracle price data standard, checks the
-  pair and applies its own maximum age. The oracle role pins which price account
-  each pair reads. A separate Proxy Oracle program reads one to n price accounts
-  for the same pair and publishes their median in the same format, so to the
-  program it is one more source. A TWAP of a LEZ pool trading an sASSET is not
-  suitable as a price feed for that sASSET.
+- **Admin actions:** the core program enforces a minimum delay per role, so holders can read the delay without auditing the controller.
+- **Authority transfer:** Authority roles may be transferred or revoked (immutable), depending on the rules set by the deployers or previous authorities.
+
+- **Price feeds:** the program must read prices from price accounts in the
+  [RFP-019](./RFP-019-twap-oracle.md) oracle price data standard. Which oracle
+  strategy it applies on top is Open Question 19. A TWAP of a LEZ pool trading
+  an sASSET is not suitable as a price feed for that sASSET.
 - **Liquidation:** in a keeper-based CDP, a liquidator buys the synthetic on the
   market, repays the debt and claims the collateral at a discount. For a
   synthetic that tracks a volatile asset and has a thin secondary market, the
@@ -163,7 +146,7 @@ they build against, and how a change to its interface would be absorbed.
    ZEC/USD feeds on the current testnet. A collateral without a feed in the
    common unit cannot be listed.
 2. **LEZ token program,** with mint, burn and transfer authorised by PDAs of the
-   deployment: for sASSET, the collateral held by positions and the protocol
+   deployment: for sASSET, the collateral held by positions and any protocol
    token.
 3. **A controller program (soft).** A multisig or governance program that can
    act as a role's controller. [RFP-005](./RFP-005-multisig-and-coordination.md)
@@ -216,15 +199,18 @@ they build against, and how a change to its interface would be absorbed.
     raised later by the risk role, or with a value the deployer sets?
 11. **Open positions.** Do risk changes apply to open positions or only to new
     ones?
-12. **Peg mechanism and oracle bounds.** Beyond repaying at the oracle price,
-    which peg mechanisms should the software provide, and should it include a
-    rate mechanism (changing a borrowing rate or fee to move demand for the
-    synthetic)? Which oracle limits, such as maximum price age and maximum jump,
-    are fixed at deployment, and which can the oracle role change later?
-13. **Protocol token roles.** Which roles can the protocol token play in the
-    software: carrying the votes and vetoes of a governance program, receiving
-    fees or rewarding first-loss depositors, or acting as a backstop in the loss
-    path? The backstop is optional: Indigo's token has no role in the loss path.
+12. **Peg mechanism.** Beyond repaying at the oracle price, which peg mechanisms
+    should the software provide, and should it include a rate mechanism
+    (changing a borrowing rate or fee to move demand for the synthetic)?
+13. **Protocol token.** Should a deployment be able to have a protocol token
+    where its design needs one, for example as a standard mintable token of the
+    LEZ token program with mint authority assigned to the deployment? If so,
+    which roles can it play: carrying the votes and vetoes of a governance
+    program, receiving fees or rewarding first-loss depositors, or acting as a
+    backstop in the loss path? The backstop is optional: Indigo's token has no
+    role in the loss path. Should the software prevent it from being collateral
+    for the deployment's own synthetics? Its distribution and issuance would be
+    for the deployer.
 14. **Admin roles.** How should the levers be grouped into roles, each with one
     controller account set at deployment? One proposal: program upgrade; listing
     (collateral and synthetic lists); risk (collateral ratios, liquidation
@@ -244,6 +230,14 @@ they build against, and how a change to its interface would be absorbed.
     Liquidation remains permissionless and does not depend on it.
 18. **Formal verification.** Should the invariants in Technical Request item 11
     be formally verified?
+19. **Oracle strategy.** What strategy should the program apply to the prices it
+    reads: a maximum price age, a fallback when a feed fails (a second provider,
+    the last good price, a pause), a median of several feeds, caps on how far a
+    price can move between updates, a delayed or smoothed price for
+    liquidations? Should this live in a separate proxy program that reads one to
+    n price accounts and publishes the result in the same format, so that to
+    the program it is one more source? Which of these limits are fixed at
+    deployment, and which can the oracle role change later?
 
 ## ⚠️ Identified Risks
 
@@ -295,14 +289,12 @@ These are subject to changes as we progress with the RFP selection process.
     a token follows Open Question 2. Where several collaterals back one token,
     each collateral has a configurable limit on its share of total collateral,
     enforced by rejecting a deposit that would breach it.
-03. The program obtains prices from price accounts in the RFP-019 format, checks
-    the pair and rejects a price older than its own maximum age, so that the
-    price's age is part of its validity. Each synthetic and each collateral is
+03. The program obtains prices from price accounts in the RFP-019 format and
+    applies the oracle strategy chosen under Open Question 19. Each synthetic and each collateral is
     priced from a feed. A token that can depeg, such as a protocol-issued
     stablecoin used as collateral or as a base unit, is not valued at par.
-04. A Proxy Oracle program reads one to n price accounts for a pair and
-    publishes their median in the RFP-019 format. How it treats missing or stale
-    inputs is documented.
+04. The oracle strategy, including how missing or stale prices are treated, is
+    documented, and any proxy program it uses is part of the delivery.
 05. The delivery provides at least one liquidation path (Open Question 6). Any
     account can trigger the liquidation of a position below its liquidation
     threshold and receives a configured incentive. The debt is written off and
@@ -322,8 +314,8 @@ These are subject to changes as we progress with the RFP selection process.
     holders and borrowers.
 09. Fees (mint fee and borrower rate) and their recipients are configured per
     deployment within the bounds set at deployment, and may be zero.
-10. A deployment can be configured with a protocol token, which cannot be listed
-    as collateral for the deployment's own synthetics.
+10. If the delivery supports a protocol token (Open Question 13), it implements
+    the roles chosen there.
 11. For each synthetic, outstanding sASSET supply equals the total debt recorded
     across positions, with any redistributed debt accounted for separately. No
     user operation other than a price change leaves a position below the minimum
