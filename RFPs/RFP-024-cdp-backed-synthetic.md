@@ -119,8 +119,7 @@ compares these protocols.
 - **Authority transfer:** Authority roles may be transferred or revoked (immutable), depending on the rules set by the deployers or previous authorities.
 - **Price feeds:** the program must read prices from price accounts in the
   [RFP-019](./RFP-019-twap-oracle.md) oracle price data standard. Which oracle
-  strategy it applies on top is Open Question 19. A TWAP of a LEZ pool trading
-  an sASSET is not suitable as a price feed for that sASSET.
+  strategy it applies on top is Open Question 19.
 - **Liquidation:** in a keeper-based CDP, a liquidator buys the synthetic on the
   market, repays the debt and claims the collateral at a discount. For a
   synthetic that tracks a volatile asset and has a thin secondary market, the
@@ -325,9 +324,10 @@ These are subject to changes as we progress with the RFP selection process.
     number of depositors. Mint, repay and liquidation flows do not depend on a
     credit to a private account being delivered in the same transaction.
 12. Users hold sASSET and collateral in private accounts and interact with the
-    program from them by default, with no action needed to get that privacy. Position state is held in public accounts, and before
-    a user confirms an operation from a private account, the GUI shows what will
-    be recorded in public state.
+    program from them by default, with no action needed to get that privacy.
+    Position state is held in public accounts, and before a user confirms an
+    operation from a private account, the GUI shows what will be recorded in
+    public state.
 13. sASSET and the program expose a documented message interface, so that DEXes,
     lending markets and other LEZ programs can integrate sASSET without changes
     to this program.
