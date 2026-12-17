@@ -73,11 +73,10 @@ compares these protocols.
 
 - **Permissionless:** anyone can open a position, repay debt, add collateral or
   trigger a liquidation, with no whitelist or special permission.
-- **Neutral:** no hardcoded authority holder, fee recipient, price feed or
-  production parameter value.
-- **Governance chosen by the deployer:** each role is immutable, held by a
-  multisig or held by a governance program, and the software does not pick a
-  governance model.
+- **Configured by the deployer:** each role is immutable, held by a multisig or
+  held by a governance program, and the software does not pick a governance
+  model. Authority holders, fee recipients, price feeds and parameter values are
+  set at deployment, and none is hardcoded.
 - **Some isolation:** a loss is contained to some extent, so that holders are
   not exposed to every collateral and synthetic a deployment lists. How far it
   is contained is Open Questions 1 to 3 and 9, and the answer must fit the
@@ -170,13 +169,6 @@ compares these protocols.
   position's c-ratio and trigger its liquidation.
 - **Infrastructure:** operating price feeds, keepers or any other
   infrastructure the program relies on is out of scope.
-- **Deployment and authorities:** mainnet deployment is not part of this RFP:
-  whether, when and by whom the software is deployed is a matter for those who
-  deploy it. The identity of persons holding any role, and the exercise of
-  those roles, including the choice of collateral, synthetics, price feeds, fee
-  recipients and parameter values, in any deployment, are matters for the
-  relevant independent deployer or operator and are outside the scope of this
-  RFP.
 
 ### Platform Dependencies
 
