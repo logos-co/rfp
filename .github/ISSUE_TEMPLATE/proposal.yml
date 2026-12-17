@@ -1,6 +1,6 @@
-name: 🚀 RFP Proposal
-description: Submit a proposal for an open Logos RFP
-title: "[PROPOSAL] RFP-XXX — Your Project Name"
+name: 🚀 RFP Expression of Interest
+description: Express interest in an open Logos RFP
+title: "[PROPOSAL] RFP-XXX — Your Team's Name"
 labels: ["proposal", "in-review"]
 assignees: ["hackyguru"]
 
@@ -9,24 +9,16 @@ body:
     id: rfp-id
     attributes:
       label: RFP ID
-      description: Which RFP are you applying for? Pick the matching RFP — this drives the per-RFP label used for tracking.
+      description: Which RFP are you expressing interest in? Pick the matching RFP.
       options:
         - "None — no RFPs are open for proposals right now"
     validations:
       required: true
 
   - type: input
-    id: project-name
-    attributes:
-      label: Your Project Name
-      placeholder: The name of project that will implement the RFP
-    validations:
-      required: true
-
-  - type: input
     id: team-name
     attributes:
-      label: Team or Organization Name
+      label: Team or Company Name
       placeholder: Acme Labs or Independent
     validations:
       required: true
@@ -35,7 +27,7 @@ body:
     id: primary-contact
     attributes:
       label: Primary Contact
-      description: Email, Telegram, Discord or Signal handle that we can use to contact you
+      description: How to reach you. Email, Telegram, Discord or Signal handle that we can use to contact you; You are welcome to send this information by email to ecosystem@logos.co if preferred
       placeholder: founder@acme.xyz or @telegram or discordUser
     validations:
       required: true
@@ -43,113 +35,102 @@ body:
   - type: markdown
     attributes:
       value: |
-        ## 👥 Team Profile
-        Provide details for all team members in one place.
-
-        Include:
-        • Name or pseudonym  
-        • Social links (GitHub Twitter LinkedIn website)  
-        • Role in the project  
-        • Status (full-time part-time contractor)  
+        ## 🏢 The Company
+        Who are you as a team or company, how long you have been in this space, and your background.
 
   - type: textarea
-    id: team-profile
+    id: company-profile
     attributes:
-      label: Team Members
+      label: Company or Team Profile
+      description: If you apply as an independent, say so and describe your own background.
       placeholder: |
-        Member 1  
-        Name or pseudonym:  
-        Social links:  
-        Role:  
-        Status:
-
-        Member 2  
-        Name or pseudonym:  
-        Social links:  
-        Role:  
-        Status:
-    validations:
-      required: true
-
-  - type: textarea
-    id: summary
-    attributes:
-      label: Project Summary
-      description: Your take on the RF and why does it matter?
-      placeholder: Provide a clear 2–4 paragraph overview.
-    validations:
-      required: true
-
-  - type: textarea
-    id: approach
-    attributes:
-      label: Technical Approach
-      description: Describe architecture stack integrations and anticipated challenges.
+        What the company or team does:
+        Website and social links:
+        How long it has existed and how long it has been in this space:
+        General background and track record (for experience regarding this RFP, fill the "Relevant Experience" section below):
+        Size:
     validations:
       required: true
 
   - type: markdown
     attributes:
       value: |
-        ## ⏱ Milestones
-        Break the project into clear milestones. For each milestone, specify:
-        • A short description of deliverables
-        • The payout amount (in USD) upon completion
-        • The estimated duration or deadline
+        ## 👥 Key Team Members
+        Provide details for the key members who would work on this RFP.
 
-        Include an **Audit milestone** if your project handles user funds, implements cryptographic primitives, or requires a security review before mainnet deployment.
+        Include:
+        • Name or pseudonym  
+        • Social links (GitHub Twitter LinkedIn website)  
+        • Background and how long they have been working in this space  
+        • Role in the project  
+        • Status (full-time part-time contractor)  
 
   - type: textarea
-    id: milestones
+    id: team-profile
     attributes:
-      label: Milestones, Payout and Timeline
-      description: One milestone per block. Include payout and duration for each. Add an audit milestone if applicable.
+      label: Key Team Members
       placeholder: |
-        Milestone 1 — Design and specification
-        Payout: $2,000
-        Duration: 2 weeks
-        Deliverables: architecture doc, API spec, UX wireframes
+        Member 1  
+        Name or pseudonym:  
+        Social links:  
+        Background and time in the space:  
+        Role:  
+        Status:
 
-        Milestone 2 — Core implementation
-        Payout: $5,000
-        Duration: 3 weeks
-        Deliverables: smart contract / program deployed on devnet, CLI
-
-        Milestone 3 — Testing and documentation
-        Payout: $2,000
-        Duration: 2 weeks
-        Deliverables: test suite, README, mini-app
-
-        Milestone 4 — Audit (if applicable)
-        Payout: $1,000
-        Duration: 2 weeks
-        Deliverables: audit report, remediation of findings
+        Member 2  
+        Name or pseudonym:  
+        Social links:  
+        Background and time in the space:  
+        Role:  
+        Status:
     validations:
       required: true
 
-  - type: input
-    id: budget
+  - type: markdown
     attributes:
-      label: Total Requested Budget (USD)
-      description: Must equal the sum of all milestone payouts above.
-      placeholder: $10,000
-    validations:
-      required: true
+      value: |
+        ## 🙋 Expression of Interest
+        This is an expression of interest, not a full proposal. Do **not** include a roadmap, milestones or pricing: these are requested privately, in a later stage, from applicants who are still in the process.
+
+        Write it yourself. Submissions that are mostly generated text tell us nothing about your competence, and we may not pursue them.
 
   - type: textarea
     id: experience
     attributes:
       label: Relevant Experience
-      description: Share links to shipped products GitHub repositories or prior work.
+      description: Previous projects relevant to this RFP, with their success metrics (for example TVL, users, volume, uptime). Share links to shipped products, GitHub repositories or prior work.
       placeholder: URLs are preferred over resumes.
     validations:
       required: true
 
   - type: textarea
-    id: maintenance
+    id: motivation
     attributes:
-      label: Post-Delivery Plan
-      description: Who maintains this project after completion and how will support be handled?
+      label: Motivation
+      description: What excites you about the Logos ecosystem, and why you want to take this RFP.
+    validations:
+      required: true
+
+  - type: textarea
+    id: future-relation
+    attributes:
+      label: Future Relation with Logos
+      description: How do you see your involvement with Logos ecosystem and community after delivery? 
+    validations:
+      required: true
+
+  - type: textarea
+    id: questions-and-suggestions
+    attributes:
+      label: Questions and Suggestions (optional)
+      description: |
+        If you already have something in mind for this RFP, share it. If you already have technical or product questions, share them too. Further exploration can happen in the first interviews, so keep it short: 300 words maximum.
+
+  - type: textarea
+    id: other
+    attributes:
+      label: Other Information (optional)
+      description: Anything else you would like to share to help tip the scale.
 
   - type: checkboxes
     id: permissions
@@ -173,5 +154,7 @@ body:
           required: true
         - label: I/We understand this project must be open-sourced under the MIT and Apache 2.0 Licenses unless explicitly approved otherwise.
           required: true
-        - label: I/We are prepared to deliver milestone-based outcomes.
+        - label: I/We understand that roadmap and pricing are requested privately at a later stage, and that being asked to continue is not a commitment by Logos to award a Grant.
+          required: true
+        - label: I/We understand that Logos may decide at any point during the process not to pursue further collaboration with us, for this RFP and/or for future RFPs.
           required: true

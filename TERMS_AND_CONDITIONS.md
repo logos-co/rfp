@@ -1,16 +1,18 @@
 # Logos RFP Program – Terms & Conditions
 
-**Last updated:** 21 July 2026
+**Last updated:** 17 December 2026
 
 These Terms and Conditions ("Terms") are entered into by and between **Logos
 Collective Association**, Baarerstrasse 10, 6300 Zug, Switzerland ("Logos",
 "we", or "us") and any individual or legal entity participating in the Program,
-including by submitting any proposal to the Logos RFP Program GitHub repository
-("you", or "Applicant") (each a "Party" and together the "Parties").
+including by expressing interest in an RFP or submitting any proposal to the
+Logos RFP Program, whether through the Logos RFP Program GitHub repository or by
+email ("you", or "Applicant") (each a "Party" and together the "Parties").
 
 By making a Submission to the Program through the relevant Program GitHub
-repositories or any other platform designated by Logos, you acknowledge that you
-have read, understood, and agree to be bound by these Terms.
+repositories, by email to the address designated by Logos for that purpose, or
+through any other platform designated by Logos, you acknowledge that you have
+read, understood, and agree to be bound by these Terms.
 
 You can contact us about these Terms in case you have any questions:
 [ecosystem@logos.co](mailto:ecosystem@logos.co)
@@ -152,9 +154,10 @@ In these terms, the following capitalised terms have the meaning set out below:
   Affairs ("SECO")), or any other governmental authority having jurisdiction
   over the Applicant.
 
-- **"Submission"** means any proposal, documentation, code, or other materials
-  submitted by an Applicant in connection with the Program, including
-  submissions made through the Program GitHub repository.
+- **"Submission"** means any expression of interest, proposal, roadmap, pricing,
+  documentation, code, or other materials submitted by an Applicant in
+  connection with the Program, including submissions made through the Program
+  GitHub repository or by email.
 
 ______________________________________________________________________
 
@@ -218,19 +221,27 @@ to providing one proposal per RFP.
 
 ### Manner of submissions
 
-Submissions must be made through the Program GitHub repository workflow, as
-indicated in the applicable RFP specification or an alternative platform as
-communicated by Logos.
+Submissions must be made through the Program GitHub repository workflow or by
+email to ecosystem@logos.co, as indicated in the applicable RFP specification,
+or through an alternative platform as communicated by Logos.
+
+The Program may operate in stages, as described in the Program GitHub
+repository. An Applicant may first be asked only for an expression of interest.
+Logos may then, at its discretion, invite the Applicant to continue and to
+provide further information, including a roadmap, technical commitments,
+pricing, and timeline. Logos may decide not to pursue an Applicant at any stage,
+for the relevant RFP and/or for future RFPs, without liability.
 
 ### Submission requirements
 
 A valid Submission must satisfy all of Logos' requirements as set out in the
-relevant RFP specification and the applicable submission template, including,
-where requested, identification of the relevant RFP, project and team
-information, contact details, a description of the proposed work, technical
-approach, milestone structure and timeline, requested budget, relevant
-experience, and any other information or materials specified by Logos for that
-RFP.
+relevant RFP specification and the applicable submission template for the
+relevant stage, including, where requested, identification of the relevant RFP,
+team information, contact details, relevant experience, motivation, the
+Applicant's intended long-term involvement with Logos, a description of the
+proposed work, technical approach, roadmap, milestone structure and timeline,
+requested budget or pricing, and any other information or materials specified by
+Logos for that RFP.
 
 Logos reserves the right not to review any incomplete or partial Submissions or
 any Submission that does not meet the mandatory requirements of the applicable
@@ -244,12 +255,17 @@ unless otherwise agreed in writing.
 
 ### Public and non-confidential nature of Submissions
 
-Applicants acknowledge that all Submissions are made on a voluntary, public, and
-non-confidential basis. The content of a Submission may be publicly visible in
-the relevant repository and may be viewed, commented on and discussed in
-accordance with GitHub functionality. Applicants are solely responsible for
-ensuring that no confidential or sensitive information is included in their
-Submission.
+Applicants acknowledge that all Submissions are made on a voluntary and
+non-confidential basis. A Submission made through the Program GitHub repository
+is public: its content may be publicly visible in the relevant repository and
+may be viewed, commented on and discussed in accordance with GitHub
+functionality. A Submission made by email, or information shared privately at a
+later stage of the Program (such as a roadmap or pricing), is not published by
+Logos in the Program GitHub repository, but may be shared by Logos with its
+personnel, Affiliates, advisors and contractors for the purposes of the Program,
+and is not subject to any obligation of confidentiality on Logos unless agreed
+in writing. Applicants are solely responsible for ensuring that no confidential
+or sensitive information is included in their Submission.
 
 ______________________________________________________________________
 
@@ -288,10 +304,10 @@ may include technical feasibility, ecosystem impact, budget availability, team
 experience, compliance considerations, reputational risk, or any other criteria
 it deems appropriate.
 
-The evaluation process may involve written dialogue between a Logos
-representative and the Applicant during which Logos may request clarifications,
-suggest revisions to milestones, budget, technical scope, or request additional
-documentation.
+The evaluation process may involve written or oral dialogue, including
+interviews and technical discussions, between a Logos representative and the
+Applicant during which Logos may request clarifications, suggest revisions to
+milestones, budget, technical scope, or request additional documentation.
 
 ### Discretion and no obligation
 
@@ -346,10 +362,11 @@ ______________________________________________________________________
 ## Milestone Structure and Post-Acceptance Workflow
 
 Unless agreed otherwise, the project will operate on a milestone-based structure
-as described in the Submission and finalised in the Grant Agreement. The
-milestone descriptions included in the Submission serve as a basis for
-discussion and may be modified, refined or replaced during review or negotiation
-prior to formalisation of the Grant Agreement.
+as described in the Submission (including any roadmap provided at a later stage
+of the Program) and finalised in the Grant Agreement. The milestone descriptions
+included in the Submission serve as a basis for discussion and may be modified,
+refined or replaced during review or negotiation prior to formalisation of the
+Grant Agreement.
 
 ______________________________________________________________________
 

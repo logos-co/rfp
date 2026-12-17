@@ -55,11 +55,13 @@ dependencies:
 
 ## 🧭 Overview
 
-Briefly describe the opportunity in 4–6 sentences.
+Define the required software broadly, in 4–6 sentences. This is the only part
+needed for first publication. Do not write a detailed specification.
 
 Explain things like:
 
-- What needs to be built
+- What needs to be built, in one sentence (e.g. "verify Ethereum state on LEZ")
+- Approximate size (tier)
 - Why it matters
 - How it strengthens the Logos ecosystem
 - The type of team likely to succeed
@@ -78,78 +80,97 @@ Explain things like:
 - How can this RFP improve privacy guarantees
 - How can this RFP reduce technical barriers
 
-Builders want to understand the impact of th RFP towards the success of Logos
+Builders want to understand the impact of the RFP towards the success of Logos
 ecosystem.
 
-## ✅ Scope of Work
+## 🎯 Desired Properties
 
-### Hard Requirements
+Included at first publication (RFP outline). A short list of high-level
+properties the software should have, with no design behaviour. Examples:
+immutability, isolation, support for concurrent instances, privacy, trust
+assumptions.
 
-Use FURPS framework. Each numbered item should be a testable statement.
+Keep it to what is known today. Unknowns go to the Open Questions section below.
 
-#### Functionality
+## 🧩 Design Decisions and Technical Constraints
 
-List what the program/application must do.
+Added or extended as Logos learns the domain from research and applicant
+interviews. List the design decisions that shape the delivery, and any criteria
+that came out of discussions. Update this section publicly as they change.
 
-#### Usability
+Constraints can be a way to express a desired property more precisely. For
+example, "trustless asset holding" becomes "no multi-sig or committee
+custodians".
 
-Standard requirements for Logos apps (adapt as needed):
+## ❓ Open Questions
 
-1. Provide an SDK that can be used to build Logos modules for interacting with
-   the program.
-2. Provide a Logos mini-app GUI with local build instructions, downloadable
-   assets, and loadable in Logos app (Basecamp) via git repo.
-3. Provide a CLI that covers core functionality of the program. The CLI may have
-   fewer features than the GUI mini-app but must support all essential
-   operations.
-4. Provide an IDL for the LEZ program, preferably using the
-   [SPEL framework](https://github.com/logos-co/spel).
+Design, product, protocol and other questions that remain open, including where
+several paths have been identified. Listing them enables applicants to address
+them by proposing technical solutions, or an approach to defining a solution.
 
-Add RFP-specific usability requirements here.
+Applicants are expected to give their approach and position on each open
+question in their roadmap.
 
-#### Reliability
+## ⚠️ Identified Risks
 
-List reliability guarantees (consistency, fault tolerance, graceful degradation,
-etc.).
+Any risk that has been identified, so that applicants can provide steps to
+address or mitigate it.
 
-#### Performance
+## ✅ Technical Request
 
-List performance requirements. Document compute unit usage of each operation
-(LEZ's per-transaction compute budget may change during testnet).
+Added when the RFP requirements are defined, not at first publication. Leave
+this section out until then.
 
-#### Supportability
+This is not a FURPS list and does not describe a specific design behaviour. List
+the final high-level properties, with specific criteria regarding implementation
+where they matter, such as trust assumptions, privacy, and architecture. Each
+item should be something an applicant can commit to and a reviewer can check.
 
-Standard requirements (adapt as needed):
+### Standard Deliverables
 
-01. The LEZ program is delivered for LEZ testnet 0.4: it is deployed and tested
+Standard deliverables for Logos apps (adapt as needed, remove what does not
+apply). Applicants confirm in their roadmap how they deliver each.
+
+01. Provide a Logos core module with a contract API that contains the core
+    business logic, to enable other parties to build their own clients and
+    interact with the on-chain program (if any).
+02. Provide a Logos mini-app GUI with local build instructions, downloadable
+    assets, loadable in Logos Basecamp.
+03. Publish all produced modules in a catalogue, available for users to install
+    in Basecamp and `logosctl`.
+04. Provide a CLI that covers core functionality of the program. The CLI may
+    have fewer features than the GUI mini-app but must support all essential
+    operations.
+05. Provide an IDL for the LEZ program, using
+    [SPEL](https://github.com/logos-co/spel).
+06. Document compute unit usage of each operation (LEZ's per-transaction compute
+    budget may change during testnet).
+07. The LEZ program is delivered for LEZ testnet 0.4: it is deployed and tested
     on LEZ testnet 0.4.
-02. End-to-end integration tests run against a LEZ sequencer (standalone mode)
-    and are included in CI
-03. CI must be green on the default branch.
-04. Every hard requirement in Functionality, Usability, Reliability, and
-    Performance has at least one corresponding test.
-05. A README documents end-to-end usage: deployment steps, program addresses,
+08. Any other Logos component used as a dependency, including Basecamp, uses the
+    testnet 0.4 release.
+09. If a LEZ program is delivered, end-to-end integration tests run against a
+    LEZ sequencer (standalone mode) and are included in CI.
+10. CI must be green on the default branch.
+11. A README documents end-to-end usage: deployment steps, program addresses,
     and step-by-step instructions for interacting with the program via CLI and
     mini-app.
-06. Provide documentation in repo for the Logos module/library, covering the
-    developer integration journey.
-07. Provide documentation in repo for the CLI, covering the core operator/user
+12. Provide documentation in repo for the Logos module/library, covering the
+    developer integration journey, including an API reference for the core
+    module(s).
+13. Provide documentation in repo for the CLI, covering the core operator/user
     journey.
-08. Provide Figma designs or equivalent for all GUI artifacts.
-09. Provide a privacy and anonymisation properties document covering: what
+14. Provide Figma designs or equivalent for all GUI artifacts.
+15. Provide a privacy and anonymisation properties document covering: what
     on-chain state and transaction data is visible to observers; what data is
     protected when the private account path is used; trust assumptions,
     specifying which guarantees are enforced by the on-chain program and which
     depend on correct client behaviour; and what happens if a user bypasses the
     expected interaction path.
-10. Provide a design decision log in repo recording each major design decision
+16. Provide a design decision log in repo recording each major design decision
     and choice: the context, the options considered, the option chosen, and the
     rationale and trade-offs. The log is updated as decisions are made and is
     current at each milestone delivery.
-
-### Soft Requirements
-
-Explain all the optional soft requirements of the RFP in points.
 
 ## 👤 Recommended Team Profile
 
@@ -166,11 +187,14 @@ should ideally have experience with. Examples:
 Provide a realistic range aligned with tier. Example: Estimated duration: **3–7
 weeks**
 
+The applicant's own timeline is part of the roadmap shared privately in the
+final stage of the process.
+
 ## 🌍 Open Source Requirement
 
 All code must be released under the **MIT+Apache2.0 License**.
 
-## Resources
+## 📚 Resources
 
 List all the relevant resources that can be useful to understand more about the
 RFP/related work.
@@ -186,9 +210,18 @@ responsibility to determine whether, and how, if at all, to use any Resource.
 
 ## ✏️ How to Apply
 
-👉 Submit a proposal using the Issue form:
+Applying is a staged process, the same for all applicants. See
+[How the Process Works](../README.md#how-the-process-works) for what to share
+when expressing interest, and for what happens next.
 
-**[Submit Proposal](https://github.com/logos-co/rfp/issues/new?template=proposal.yml)**
+👉 Express interest using the Issue form:
 
-We typically respond within **14 days**. For clarification questions, please use
-**Discussions**.
+**[Express Interest](https://github.com/logos-co/rfp/issues/new?template=proposal.yml)**
+
+or privately by email to `ecosystem@logos.co`.
+
+Do not include a roadmap or pricing: these are requested privately at a later
+stage.
+
+We typically respond within **14 days** of the Expression of Interest (EOI)
+closing date. For clarification questions, please use **Discussions**.
