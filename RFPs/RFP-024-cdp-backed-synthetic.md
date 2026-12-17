@@ -120,12 +120,6 @@ compares these protocols.
 - **Price feeds:** the program must read prices from price accounts in the
   [RFP-019](./RFP-019-twap-oracle.md) oracle price data standard. Which oracle
   strategy it applies on top is Open Question 19.
-- **Liquidation:** in a keeper-based CDP, a liquidator buys the synthetic on the
-  market, repays the debt and claims the collateral at a discount. For a
-  synthetic that tracks a volatile asset and has a thin secondary market, the
-  synthetic can cost more than the discount by the time it is bought, and
-  unliquidated positions leave bad debt. A first-loss pool of pre-deposited
-  sASSET avoids this. Which path the software provides is Open Question 6.
 - **Public position state:** by design, so that any account can check a
   position's c-ratio and trigger its liquidation.
 - **Infrastructure:** operating price feeds, keepers or any other
@@ -186,7 +180,12 @@ they build against, and how a change to its interface would be absorbed.
 6. **Liquidation path.** Which liquidation path should the software provide: a
    first-loss pool, an auction (for example the
    [RFP-014](./RFP-014-liquidation-auction-engine.md) engine) or both? Who
-   triggers it, and what does the trigger receive?
+   triggers it, and what does the trigger receive? In a keeper-based CDP, a
+   liquidator buys the synthetic on the market, repays the debt and claims the
+   collateral at a discount. For a synthetic that tracks a volatile asset and
+   has a thin secondary market, the synthetic can cost more than the discount by
+   the time it is bought, and unliquidated positions leave bad debt. A
+   first-loss pool of pre-deposited sASSET avoids this.
 7. **Role level.** At what level is each role set: deployment, synthetic or
    branch?
 8. **Shutdown.** Should one branch be able to shut down without touching the
