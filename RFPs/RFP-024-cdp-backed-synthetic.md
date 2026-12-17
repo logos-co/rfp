@@ -78,8 +78,10 @@ compares these protocols.
 - **Governance chosen by the deployer:** each role is immutable, held by a
   multisig or held by a governance program, and the software does not pick a
   governance model.
-- **Isolating:** the software makes models that contain a loss to a branch, a
-  synthetic or a first-loss pool possible, and the deployer picks the model.
+- **Some isolation:** a loss is contained to some extent, so that holders are
+  not exposed to every collateral and synthetic a deployment lists. How far it
+  is contained is Open Questions 1 to 3 and 9, and the answer must fit the
+  Permissionless property.
 - **Independent deployments:** deployments share no state, tokens or
   authorities.
 - **No unit of account of its own:** every collateral and every synthetic is
