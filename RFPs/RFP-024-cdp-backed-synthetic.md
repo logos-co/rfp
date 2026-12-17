@@ -107,20 +107,6 @@ compares these protocols.
   unless the protocol mechanism strictly requires it (for example, fee shares
   cannot add up to more than 100%). Choosing values such as the minimum
   collateral ratio is the deployer's call.
-- **Branch:** one collateral paired with one synthetic, with its own collateral
-  ratio, price feed and debt ceiling, and optionally its own first-loss pool and
-  shutdown.
-- **One token per synthetic, several collaterals behind it:** a synthetic is a
-  single token whatever the collateral (aggregate collateral). The CDP should be
-  usable from mainnet launch, when native Logos collateral (the Logos gas token,
-  or the reflexive stablecoin of [RFP-013](./RFP-013-reflexive-stablecoin-protocol.md))
-  is unlikely to have price history, deep liquidity or a feed. A deployment can
-  start on wrapped ETH ([RFP-022](./RFP-022-wrapped-erc20.md)) and wrapped BTC
-  (the planned Strata bridge), which have feeds, and add native Logos collateral
-  as new branches over time, or from the start under a limit on its share of
-  total collateral (for example 5%). The limit is enforced by blocking a deposit
-  that would breach it. Whether the software also supports a separate token per
-  branch is Open Question 2.
 - **Pricing:** the program values collateral and debt from feeds in one common
   unit. USD feeds are enough: XMR/USD, BTC/USD and ETH/USD,
   with no direct ETH/XMR feed. Dividing two USD feeds gives the same ratio as a
@@ -202,11 +188,19 @@ they build against, and how a change to its interface would be absorbed.
    positions on one collateral, one synthetic, all collaterals of a synthetic, or
    all synthetics (one debt pool shared by every borrower, as in Synthetix V2)?
    Should the software fix it, or the deployer choose?
-2. **Smallest unit.** Is the smallest unit a branch (for example LGO to `sXMR`,
-   LGO to `sBTC`, the RFP-013 stablecoin to `sXMR`)? Supporting the narrowest
-   unit lets a deployer choose a separate token per branch, with each holder
-   taking on one collateral's risk only, at the cost of fragmented liquidity.
-   Grouping branches is then the deployer's choice.
+2. **Collaterals per synthetic.** Should several collaterals back one synthetic
+   token (aggregate collateral), or should each branch (one collateral paired
+   with one synthetic, with its own collateral ratio, price feed and debt
+   ceiling) issue its own token? Would aggregate collateral help bootstrap on a
+   new chain, where native Logos collateral (the Logos gas token, or the
+   reflexive stablecoin of
+   [RFP-013](./RFP-013-reflexive-stablecoin-protocol.md)) has no price history,
+   thin liquidity and no feed, and is likely to be volatile? A deployment could
+   start on wrapped ETH ([RFP-022](./RFP-022-wrapped-erc20.md)) and wrapped BTC
+   (the planned Strata bridge), which have feeds, and add native Logos
+   collateral over time, or from the start under a limit on its share of total
+   collateral (for example 5%). A separate token per branch limits each holder
+   to one collateral's risk, at the cost of fragmented liquidity.
 3. **Synthetics per deployment.** The software issues several synthetics: does
    one deployment issue them all, or is each synthetic its own deployment of the
    same program? If one deployment issues several, what do they share: a
@@ -266,8 +260,8 @@ they build against, and how a change to its interface would be absorbed.
   on 18 November 2026 with no award announced, and mainnet deployment is outside
   its scope. Strata runs only on Bitcoin signet with no mainnet date, and Logos
   has no RFP for it yet.
-- **Bridged collateral:** with one token per synthetic, every holder carries
-  every collateral, so a bridge failure reaches all of them. The limit on each
+- **Bridged collateral:** if several collaterals back one token (Open Question
+  2), every holder carries every collateral, so a bridge failure reaches all of them. The limit on each
   collateral's share bounds it, but it only blocks deposits and does not act when
   prices alone push a share over the limit.
 - **Native Logos collateral:** with no outside market, its price may come from a
@@ -305,11 +299,11 @@ These are subject to changes as we progress with the RFP selection process.
     are rejected, and repaying the full debt releases all collateral. Only the
     holder can withdraw collateral, mint or close; anyone can repay debt or add
     collateral.
-02. A synthetic is one fungible LEZ token whatever the collateral behind it.
-    Each branch has its own collateral ratio, price feed and debt ceiling, and
-    mints beyond a ceiling are rejected. Each collateral has a configurable
-    limit on its share of total collateral, enforced by rejecting a deposit that
-    would breach it.
+02. Each branch has its own collateral ratio, price feed and debt ceiling, and
+    mints beyond a ceiling are rejected. Whether branches of one synthetic share
+    a token follows Open Question 2. Where several collaterals back one token,
+    each collateral has a configurable limit on its share of total collateral,
+    enforced by rejecting a deposit that would breach it.
 03. The program obtains prices from price accounts in the RFP-019 format, checks
     the pair and rejects a price older than its own maximum age, so that the
     price's age is part of its validity. Each synthetic and each collateral is
