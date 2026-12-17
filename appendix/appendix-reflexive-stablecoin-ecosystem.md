@@ -245,10 +245,6 @@ production implementation.
 **The RFP-013 approach:**
 
 - Position state: Public (collateral amounts, debt, ratios)
-- User privacy: Enforced at UX layer via deshield-interact-reshield pattern
-
-This matches the architecture in RFP-008 (Lending & Borrowing): public protocol
-state with optional private user interaction.
 
 ### Research Frontier: ZK CDPs
 
@@ -345,10 +341,8 @@ problems centered on *who checks position health* and *when*:
 None of these approaches are production-ready as of April 2026. Approach (2) is
 the closest to viable but carries significant UX and economic overhead. Approach
 (4) is the most architecturally promising but furthest from production. RFP-013
-acknowledges this landscape and scopes privacy to the UX layer - public protocol
-state enables permissionless liquidation, systemic risk observability, and
-composability, while the deshield-interact-reshield pattern provides user-level
-privacy for their interactions with the protocol.
+acknowledges this landscape and keeps protocol state public, which enables
+permissionless liquidation, systemic risk observability, and composability.
 
 ## Fee Structure Comparison
 
@@ -374,7 +368,6 @@ threshold.
 | **Stabilization**    | Pure reflexive (PID controller)       | Reflexive + redemption hybrid       | Simulation analysis shows the hybrid's redemption floor is asymmetric — addresses downside only, provides zero protection against the dominant upside death spiral (the RAI failure mode). Emergency redemption as a circuit-breaker-activated backstop remains an option for downside crunches. |
 | **Collateral**       | Single-asset initially (simple)       | Multi-collateral at launch          | Reduce complexity risk                                                                                                                                                                                                                                                                           |
 | **State privacy**    | Public protocol state                 | Private state                       | Technical feasibility, permissionless liquidation, protocol integration                                                                                                                                                                                                                          |
-| **User privacy**     | UX-layer (deshield-interact-reshield) | None, or ZK state                   | Best available tradeoff                                                                                                                                                                                                                                                                          |
 
 ## References
 

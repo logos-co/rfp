@@ -96,9 +96,7 @@ authority are limited (see the
 
 This RFP specifies that model as a LEZ program. The stablecoin it issues is a
 standard fungible LEZ token (F5), so other LEZ programs can accept it as they
-would any other token. Position state is public; users may interact from a
-private account through the deshield-interact-reshield pattern (see Privacy
-Architecture).
+would any other token. Position state is public (see Public State).
 
 ## Scope of Work
 
@@ -159,8 +157,7 @@ Architecture).
    growth from stability fees.
 
 6. Provide an SDK that can be used by anyone to build modules on Logos for
-   interacting with the program. The SDK must support both public account operations and private
-   account operations via the standard deshield-interact-reshield pattern.
+   interacting with the program.
 
 7. Failed operations return clear, actionable error messages indicating why the
    operation was rejected.
@@ -211,21 +208,6 @@ Architecture).
    step-by-step instructions for interacting with the program via CLI and
    mini-app.
 
-#### + Privacy
-
-1. The mini-app and SDK must support both direct public account interaction and
-   the deshield-interact-reshield pattern for private account interaction. When
-   a user chooses the private account path, the SDK must complete the full
-   deshield-interact-reshield pattern for the operation.
-
-2. When using the private account path, the SDK must validate that the target
-   account for reshielding is a private (shielded) account before submitting the
-   transaction, and reject the operation with an explicit error if it is not.
-
-3. The ephemeral public account created during the deshield step must never be
-   reused across operations. Each protocol interaction from a private account
-   must use a freshly generated account with no prior on-chain history.
-
 ### Soft Requirements
 
 If possible.
@@ -255,7 +237,7 @@ The following are explicitly excluded from this RFP.
 - Surplus and debt management auctions (specified separately in
   [RFP-014](./RFP-014-liquidation-auction-engine.md))
 - Multi-collateral positions
-- Private state positions (privacy via UX layer only)
+- Private state positions
 - Governance token design
 - Mainnet deployment. Mainnet deployment is not part of this RFP: whether, when
   and by whom the software is deployed is a matter for those who deploy it.
@@ -264,44 +246,12 @@ The following are explicitly excluded from this RFP.
   parameter values, in any deployment, are matters for the relevant independent
   deployer or operator and are outside the scope of this RFP.
 
-### Privacy Architecture
+### Public State
 
 All position state lives in public (on-chain) state. This is a deliberate
 architectural choice: public state enables permissionless liquidation, price
 feed integration, and composability without open cryptographic research
 challenges.
-
-User privacy is optionally enforced at the UX layer. The mini-app and SDK
-support both direct public account interaction and private account interaction
-via the deshield-interact-reshield pattern. When users opt to interact from a
-private account, the SDK must complete the full pattern as described below.
-
-#### Interaction flow
-
-For every protocol operation (lock collateral, mint, repay, withdraw):
-
-1. The user initiates the action from their private account. The SDK deshields
-   to a fresh, single-use public account with no prior on-chain history. The
-   deshield atomically transfers both the operation token and enough native
-   token for gas in a single indivisible action.
-2. The ephemeral account executes the protocol operation.
-3. The ephemeral account shields any outputs back to the user's private account.
-   The account is never reused.
-
-#### What is public (observable on-chain)
-
-- All position state: collateral amounts, debt amounts, collateralisation
-  ratios.
-- All protocol operations and their amounts.
-- Price feeds and rate update events.
-
-#### What is not recorded in public on-chain state
-
-- The private account that funded an operation.
-- The destination of withdrawn assets after reshielding.
-- Any association between the ephemeral accounts used by the same private
-  account. Timing and amounts of operations remain public and may still be
-  correlated.
 
 ## Platform Dependencies
 
