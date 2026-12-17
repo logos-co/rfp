@@ -109,6 +109,11 @@ compares these protocols.
   unless the protocol mechanism strictly requires it (for example, fee shares
   cannot add up to more than 100%). Choosing values such as the minimum
   collateral ratio is the deployer's call.
+- **Generic authority check:** for each role, the program checks only that the
+  call is authorised by the role's authority account, whether that account is
+  held by a key or is a program account acting through a call from its program.
+  It does not need to know what governance sits behind the account, so a
+  multisig, a voting program or any other program can be an authority.
 - **Guardian:** its own fast role. It can pause new minting only, and cannot
   block repaying, adding collateral, withdrawing excess collateral or
   liquidating. A pause expires on its own, and unpausing belongs to the risk or
@@ -230,11 +235,7 @@ they build against, and how a change to its interface would be absorbed.
     penalty, debt ceilings); oracle (which price account each pair reads); fees
     (mint fee, borrower rate, fee recipient); guardian (pause new minting); and
     shutdown (global settlement). Per-role controllers exist in Aave V3 and
-    Morpho Vault V2, but this split is not seen elsewhere. If the program checks
-    only that the caller is authorised as the role's controller, a deployer can
-    renounce a role, give it to a multisig, or give it to a governance program
-    whose process (proposal window, delay, vote or veto) must run first, and mix
-    these across roles.
+    Morpho Vault V2, but this split is not seen elsewhere.
 15. **Demonstrated synthetics.** Should one of the demonstrated synthetics be
     `sXMR` or `sZEC`, given that RFP-020 delivers XMR/USD and ZEC/USD feeds on the
     current testnet, or is the choice left to proposals?
