@@ -91,8 +91,9 @@ compares these protocols.
   not.
 - **Sound state:** collateral, debt and any pool accounting invariants always
   hold.
-- **Private-account capable:** users can hold sASSET and collateral in private
-  accounts and interact with the program from them.
+- **Private by default:** holding sASSET and collateral in private accounts, and
+  interacting with the program from them, is the default. Position state stays
+  public so that anyone can check a position and trigger its liquidation.
 
 ## 🧩 Design Decisions and Technical Constraints
 
@@ -116,7 +117,6 @@ compares these protocols.
   multisig, a voting program or any other program can be an authority.
 - **Admin actions:** the core program enforces a minimum delay per role, so holders can read the delay without auditing the controller.
 - **Authority transfer:** Authority roles may be transferred or revoked (immutable), depending on the rules set by the deployers or previous authorities.
-
 - **Price feeds:** the program must read prices from price accounts in the
   [RFP-019](./RFP-019-twap-oracle.md) oracle price data standard. Which oracle
   strategy it applies on top is Open Question 19. A TWAP of a LEZ pool trading
@@ -324,8 +324,8 @@ These are subject to changes as we progress with the RFP selection process.
     documented rounding, and the cost of a liquidation does not grow with the
     number of depositors. Mint, repay and liquidation flows do not depend on a
     credit to a private account being delivered in the same transaction.
-12. Users can hold sASSET and collateral in private accounts and interact with
-    the program from them. Position state is held in public accounts, and before
+12. Users hold sASSET and collateral in private accounts and interact with the
+    program from them by default, with no action needed to get that privacy. Position state is held in public accounts, and before
     a user confirms an operation from a private account, the GUI shows what will
     be recorded in public state.
 13. sASSET and the program expose a documented message interface, so that DEXes,
