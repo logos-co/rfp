@@ -3,8 +3,8 @@
 Reference material for
 [RFP-024: CDP-Backed Synthetic Assets](../RFPs/RFP-024-cdp-backed-synthetic.md).
 It covers protocols that issue several synthetics from one system, the stability
-pool CDPs whose liquidation design RFP-024 uses, and how these protocols price
-assets, charge fees and pay for liquidations.
+pool CDPs that show one liquidation design RFP-024 considers (Open Question 6),
+and how these protocols price assets, charge fees and pay for liquidations.
 
 Figures were read on 2026-11-16 unless stated otherwise. TVL and peaks are from
 the DefiLlama API (`https://api.llama.fi/protocol/<slug>`); on-chain values were
@@ -17,7 +17,7 @@ read from the protocols' contracts.
 | Debt pool        | All stakers together: each staker's debt is a share of the value of every synthetic outstanding | Per staker, on the staker's own c-ratio | Synthetix V1/V2                                     |
 | Per-position CDP | The borrower: each position's debt is what it minted                                            | Per position, on its own c-ratio        | Liquity, Sky/Maker, Indigo, Youves, Metronome Synth |
 
-RFP-024 asks for per-position CDPs.
+RFP-024 leaves the choice open (Open Question 1).
 
 ## Protocols issuing several synthetics
 
@@ -41,8 +41,8 @@ oracle latency on Base.
 
 ## Stability pool CDPs
 
-These issue a single USD stablecoin rather than several synthetics, but use the
-stability pool liquidation that RFP-024 requires.
+These issue a single USD stablecoin rather than several synthetics, but use a
+stability pool liquidation, one of the paths RFP-024 considers.
 
 | Protocol                   | Chain    | Collateral                   | Stability pool and liquidation                                               | TVL (peak)                   |
 | -------------------------- | -------- | ---------------------------- | ---------------------------------------------------------------------------- | ---------------------------- |

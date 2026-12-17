@@ -9,7 +9,7 @@ dependencies:
   - id: RFP-019
     reason: Price feeds are read through the LEZ oracle price data standard defined in RFP-019; RFP-019 (TWAP) and RFP-020 (RedStone) feeds are illustrative sources.
   - id: LEZ-token-program
-    reason: Requires a token program compatible with the current LEZ testnet actor model, with mint, burn and transfer authorised by PDAs of the deployment, for sASSET and for the collateral held by positions.
+    reason: Requires a token program compatible with the current LEZ testnet actor model, with mint, burn and transfer authorised by PDAs of the deployment, for sASSET, the collateral held by positions and the protocol token.
 ---
 
 # RFP-024 — CDP-Backed Synthetic Assets
@@ -48,14 +48,13 @@ dependencies:
 ## 🧭 Overview
 
 Build a collateralised debt position (CDP) synthetic-asset protocol on the Logos
-Execution Zone (LEZ). Users lock collateral in a
-position and mint a synthetic token (sASSET) that tracks the price of another
-asset, such as `sETH`, `sBTC`, `sXMR` or `sZEC`, as reported by a price feed.
-Positions that fall below their liquidation threshold are liquidated against a
-stability pool of sASSET deposits, in the style of Liquity. A single deployment
-of the program supports several synthetics, each with its own price feed and
-risk parameters, and anyone may deploy and configure their own. The team likely
-to succeed has CDP protocol design experience (Liquity, MakerDAO, Synthetix or
+Execution Zone (LEZ). Users lock collateral in a position and mint a synthetic
+token (sASSET) that tracks the price of another asset, such as `sETH`, `sBTC`,
+`sXMR` or `sZEC`, as reported by a price feed. Positions that fall below their
+liquidation threshold are liquidated. The software is a program that anyone can
+deploy: each deployer chooses, for each administrative role, whether it is
+immutable, held by a multisig or held by a governance program. The team likely
+to succeed has CDP protocol design experience (Maker, Synthetix, Indigo or
 similar) and has integrated price oracles.
 
 ## 🔥 Why This Matters
@@ -65,239 +64,310 @@ LEZ. sASSET is a fungible LEZ token that DEXes, lending markets and other LEZ
 programs can integrate. Several protocols issue synthetics for many assets from
 one system: Synthetix V2 issued `sETH`, `sBTC` and `sXMR` from one debt pool
 shared by all its stakers, and Indigo and Youves issue several synthetics from
-per-position CDPs. Liquity introduced the stability pool, which absorbs
-liquidated debt from pre-deposited tokens within the liquidation transaction.
-The [CDP Synthetics Ecosystem appendix](../appendix/synthetics-ecosystem.md)
+per-position CDPs. They differ in who takes a loss first, who can change the
+rules, and whether a protocol token is involved. The
+[CDP Synthetics Ecosystem appendix](../appendix/synthetics-ecosystem.md)
 compares these protocols.
 
 ## 🎯 Desired Properties
 
-- **Permissionless:** anyone can open a position, repay debt, deposit in a
-  stability pool or trigger a liquidation, with no whitelist or special
-  permission.
-- **Multi-synthetic:** one deployment issues several synthetics, each with its
-  own price feeds, risk parameters and stability pool.
+- **Permissionless:** anyone can open a position, repay debt, add collateral or
+  trigger a liquidation, with no whitelist or special permission.
 - **Neutral:** no hardcoded authority holder, fee recipient, price feed or
   production parameter value.
-- **Independent deployments:** anyone can deploy the program again with their
-  own configuration; deployments share no state or authority.
-- **Contained failures:** a failing price feed or an unabsorbed loss in one
-  synthetic affects other synthetics only as far as the debt model allows (see
-  Open Question 1).
-- **Sound state:** collateral, debt and stability pool accounting invariants
-  always hold.
+- **Governance chosen by the deployer:** each role is immutable, held by a
+  multisig or held by a governance program, and the software does not pick a
+  governance model.
+- **Isolating:** the software makes models that contain a loss to a branch, a
+  synthetic or a first-loss pool possible, and the deployer picks the model.
+- **Independent deployments:** deployments share no state, tokens or
+  authorities.
+- **No unit of account of its own:** every collateral and every synthetic is
+  priced from a feed, and no unit is fixed at a value of 1.
+- **Sound state:** collateral, debt and any pool accounting invariants always
+  hold.
 - **Private-account capable:** users can hold sASSET and collateral in private
   accounts and interact with the program from them.
 
 ## 🧩 Design Decisions and Technical Constraints
 
-- **Liquidation against a stability pool:** the baseline. In a keeper-based CDP,
-  a liquidator buys the synthetic on the market, repays the debt and claims the
-  collateral at a discount. For a synthetic that tracks a volatile asset and has
-  a thin secondary market, the synthetic can cost more than the discount by the
-  time it is bought, and unliquidated positions leave bad debt. With a
-  stability pool, the debt is burned from pre-deposited sASSET within the
-  liquidation transaction, and the seized collateral is credited to depositors.
-  Alternatives are Open Question 3.
-- **Liquidation compensation:** as in Liquity, the account that triggers a
-  liquidation receives a liquidation reserve, deposited when the position opens
-  and refunded when it closes, plus a capped share of the position's collateral.
-- **Fees:** any fees configured for a deployment are split between configured
-  recipients in configured shares. A synthetic's stability pool can be a
-  recipient. Fees may be zero.
-- **One engine, many synthetics:** the mint, repay and liquidate logic is the
-  same whichever asset is tracked, so a synthetic is added by configuration. Much
-  of a synthetic's risk comes from its price feeds (redundancy, liquidity of the
-  underlying markets, manipulation resistance), so each synthetic has price
-  guards and a documented feed assessment.
-- **Price feeds:** prices are read from price-feed programs by message and follow
-  the [RFP-019](./RFP-019-twap-oracle.md) oracle price data standard (asset
-  identifiers, price, confidence, timestamp, source). A TWAP of a LEZ pool
-  trading an sASSET is not suitable as a price feed for that sASSET.
-- **Public position and pool state:** by design, so that any account can check a
+- **Software, not a product or factory:** there is no central party, and any
+  deployer can modify the software before deploying. A deployer is whoever takes
+  the output of this RFP and runs it. Deployments share nothing: deployment A's
+  `sXMR` and deployment B's `sXMR` are different tokens. How deployers compete
+  for users is out of scope.
+- **Branch:** one collateral paired with one synthetic, with its own collateral
+  ratio, price feed and debt ceiling, and optionally its own first-loss pool and
+  shutdown.
+- **One token per synthetic, several collaterals behind it:** a synthetic is a
+  single token whatever the collateral (aggregate collateral). The CDP should be
+  usable from mainnet launch, when native Logos collateral (the Logos gas token,
+  or the reflexive stablecoin of [RFP-013](./RFP-013-reflexive-stablecoin-protocol.md))
+  is unlikely to have price history, deep liquidity or a feed. A deployment can
+  start on wrapped ETH ([RFP-022](./RFP-022-wrapped-erc20.md)) and wrapped BTC
+  (the planned Strata bridge), which have feeds, and add native Logos collateral
+  as new branches over time, or from the start under a limit on its share of
+  total collateral (for example 5%). The limit is enforced by blocking a deposit
+  that would breach it. Whether the software also supports a separate token per
+  branch is Open Question 2.
+- **No unit of account of its own:** the program values collateral and debt from
+  feeds in one common unit. USD feeds are enough: XMR/USD, BTC/USD and ETH/USD,
+  with no direct ETH/XMR feed. Dividing two USD feeds gives the same ratio as a
+  direct feed.
+- **An admin switch per role:** the levers are grouped into roles, and each role
+  has one controller account set at deployment. The core program checks only
+  that the caller is authorised as the role's controller, and does not need to
+  know what kind of account it is. A deployer can therefore set a role to a
+  renounced account (immutable), a multisig program account, or a governance
+  program account whose process (proposal window, delay, vote or veto) must run
+  before a change is accepted, and can mix them across roles. The roles are:
+  program upgrade; listing (collateral list and synth list); risk (collateral
+  ratios, liquidation penalty, debt ceilings); oracle (which price account each
+  pair reads); fees (mint fee, borrower rate, fee recipient); guardian (pause
+  new minting); and shutdown (global settlement). Whether this grouping is
+  right is Open Question 14.
+- **Guardian:** its own fast role. It can pause new minting only, and cannot
+  block repaying, adding collateral, withdrawing excess collateral or
+  liquidating. A pause expires on its own, and unpausing belongs to the risk or
+  shutdown controller.
+- **Delay:** the core enforces a minimum delay per role, fixed at deployment
+  (zero allowed), so holders can read the delay without auditing the controller.
+- **Rules in every mode:** renouncing a role is one way; transferring a role
+  takes two steps (nominate, then the new controller accepts); bounds live in
+  the code and not with the controller (a floor on the collateral ratio, caps on
+  fees, a maximum pause length); no role can move a position's collateral or
+  stop a borrower from repaying and withdrawing; every change and every
+  controller change emits an event; and a renounced role is only as final as the
+  program upgrade role, so a front end shows each lever's effective mode as the
+  weaker of its own role and program upgrade.
+- **Protocol token:** a deployment may have a deployer or protocol token where
+  its design needs one. The software supports it as a standard mintable token of
+  the LEZ token program, with mint authority assigned to the deployment, and
+  needs no other feature of it. Its roles are Open Question 13. It cannot be
+  collateral for the deployment's own synthetics. Its distribution and issuance
+  are for the deployer.
+- **Price feeds:** for each pair, the program reads a price account in the
+  [RFP-019](./RFP-019-twap-oracle.md) oracle price data standard, checks the
+  pair and applies its own maximum age. The oracle role pins which price account
+  each pair reads. A separate Proxy Oracle program reads one to n price accounts
+  for the same pair and publishes their median in the same format, so to the
+  program it is one more source. A TWAP of a LEZ pool trading an sASSET is not
+  suitable as a price feed for that sASSET.
+- **Liquidation:** in a keeper-based CDP, a liquidator buys the synthetic on the
+  market, repays the debt and claims the collateral at a discount. For a
+  synthetic that tracks a volatile asset and has a thin secondary market, the
+  synthetic can cost more than the discount by the time it is bought, and
+  unliquidated positions leave bad debt. A first-loss pool of pre-deposited
+  sASSET avoids this. Which path the software provides is Open Question 6.
+- **Public position state:** by design, so that any account can check a
   position's c-ratio and trigger its liquidation.
-- **Governance token:** its design and distribution are out of scope.
 - **Infrastructure:** operating price feeds, keepers or any other
   infrastructure the program relies on is out of scope.
 - **Deployment and authorities:** mainnet deployment is not part of this RFP:
   whether, when and by whom the software is deployed is a matter for those who
-  deploy it. The identity of persons holding the admin and freeze authorities,
-  and the exercise of those authorities, including the choice of collateral,
-  synthetics, price feeds, fee recipients and parameter values, in any
-  deployment, are matters for the relevant independent deployer or operator and
-  are outside the scope of this RFP.
+  deploy it. The identity of persons holding any role, and the exercise of
+  those roles, including the choice of collateral, synthetics, price feeds, fee
+  recipients and parameter values, in any deployment, are matters for the
+  relevant independent deployer or operator and are outside the scope of this
+  RFP.
 
 ### Platform Dependencies
 
-The program depends on the capabilities below on the current LEZ testnet, with status as
-at the date of this document. Specific RFPs are named only as illustrative
-examples. Proposals state which implementation of each capability they build
-against, and how a change to its interface would be absorbed.
+The program depends on the capabilities below on the current LEZ testnet, with
+status as at the date of this document. Specific RFPs are named only as
+illustrative examples. Proposals state which implementation of each capability
+they build against, and how a change to its interface would be absorbed.
 
-1. **Price feeds.** An ASSET/USD price feed for each demonstrated synthetic,
-   sourced from outside LEZ and following the RFP-019 price data standard.
-   [RFP-020](./RFP-020-redstone-oracle-adaptor.md) specifies an example and
-   delivers BTC/USD, ETH/USD, SOL/USD, XMR/USD and ZEC/USD feeds on the current testnet.
+1. **Price feeds.** An ASSET/USD price feed for each demonstrated synthetic and
+   each collateral, sourced from outside LEZ and following the RFP-019 price
+   data standard. [RFP-020](./RFP-020-redstone-oracle-adaptor.md) (RedStone)
+   specifies an example and delivers BTC/USD, ETH/USD, SOL/USD, XMR/USD and
+   ZEC/USD feeds on the current testnet. A collateral without a feed in the
+   common unit cannot be listed.
 2. **LEZ token program,** with mint, burn and transfer authorised by PDAs of the
-   deployment: for sASSET and for the collateral held by positions.
-3. **Admin and freeze authority (soft).** Bounded admin and freeze capabilities
-   for the roles in Technical Request item 08.
-   [RFP-001](./RFP-001-admin-authority-lib.md) and
-   [RFP-002](./RFP-002-freeze-authority-lib.md) specify examples.
+   deployment: for sASSET, the collateral held by positions and the protocol
+   token.
+3. **A controller program (soft).** A multisig or governance program that can
+   act as a role's controller. [RFP-005](./RFP-005-multisig-and-coordination.md)
+   specifies an example. No reference governance program ships with this RFP.
 
 ## ❓ Open Questions
 
-1. **Debt model.** Should debt be shared across all synthetics (as in Synthetix
-   V2), shared within a pool, or isolated per position (as in Liquity)? How does
-   a price move in one synthetic affect positions in the others, and what are the
-   failure modes?
-2. **Adding synthetics and collateral.** Can a synthetic or a collateral asset be
-   added to a live deployment, or are they fixed at initialisation (as in
-   Liquity)? If they can be added, who adds them, and what bounds a new one (for
-   example a low starting debt ceiling)?
-3. **Liquidation mechanism.** Should the stability pool be mandatory? If a
-   proposal uses another absorption mechanism, how does it handle the
-   thin-secondary-market case in Design Decisions, and should it reuse the
-   [RFP-014](./RFP-014-liquidation-auction-engine.md) engine?
-4. **Pool shortfall.** What happens when the stability pool cannot cover a
-   position's debt in full: redistribution of the remaining debt and collateral
-   to other positions (as in Liquity), a keeper fallback, or something else?
-5. **Price denomination.** sASSET is priced as ASSET/USD and collateral is valued
-   in USD. Should pricing instead be against a LEZ-native unit, such as the
-   native token or a LEZ stablecoin like the one in
-   [RFP-013](./RFP-013-reflexive-stablecoin-protocol.md)?
-6. **Collateral.** What collateral should the program support or expect: the
-   native token, the RFP-013 stablecoin, wrapped assets via RFP-022, or
-   something else?
-7. **Demonstrated synthetics.** Should one of the two demonstrated synthetics be
-   `sXMR` or `sZEC`, given that RFP-020 delivers XMR/USD and ZEC/USD feeds on
-   the current testnet, or is the choice left to proposals?
-8. **Price guards.** Should a synthetic use several price feeds combined by
-   median, with a maximum deviation between feeds and a maximum price age? How
-   does liquidation behave when the price fails a guard?
-9. **Admin and freeze authority.** Can the program be viable with neither an
-   admin authority (to change parameters) nor a freeze authority (to pause
-   minting and collateral withdrawal)? If either is kept, what does it control,
-   and how does that fit the Neutral property? Who holds it, and how it is
-   exercised, is for the relevant independent deployer or operator.
-10. **Competing deployments.** Several deployments may each issue an `sETH`.
-    These are distinct tokens from the token program's point of view, though
-    they may trade against each other on a DEX. Is that acceptable as is, or
-    should the delivery help tell deployments apart (token metadata, a GUI view
-    of each deployment's parameters, feeds and authorities)?
-11. **Lending-market substrate.** Should position accounting (collateral, debt,
-    c-ratios, price-feed valuation) be built on an existing LEZ lending market,
-    such as one implementing [RFP-008](./RFP-008-lending-borrowing-protocol.md),
-    in the style of MakerDAO's Direct Deposit modules? The stability pool stays
-    required, and the program works without the lending market.
-12. **Keeper software.** Should the delivery include reference software that
-    third parties may choose to run to monitor positions and trigger
-    liquidations? Liquidation remains permissionless and does not depend on it.
-13. **Formal verification.** Should the invariants in Technical Request item 10
+1. **Loss group.** How wide should the group that carries a loss first be: the
+   positions on one collateral, one synthetic, all collaterals of a synthetic, or
+   all synthetics (one debt pool shared by every borrower, as in Synthetix V2)?
+   Should the software fix it, or the deployer choose?
+2. **Smallest unit.** Is the smallest unit a branch (for example LGO to `sXMR`,
+   LGO to `sBTC`, the RFP-013 stablecoin to `sXMR`)? Supporting the narrowest
+   unit lets a deployer choose a separate token per branch, with each holder
+   taking on one collateral's risk only, at the cost of fragmented liquidity.
+   Grouping branches is then the deployer's choice.
+3. **Synthetics per deployment.** Does a deployment issue one synthetic or
+   several? If several, what do they share: a first-loss pool, a fee sink, one
+   guardian, one shutdown?
+4. **Cross-margin.** Should a position be able to hold several collaterals or
+   synthetics: supported, optional or never? It saves capital but joins risks
+   that branches keep apart.
+5. **Loss path.** Which steps does the software provide when a position goes
+   underwater: the liquidator, the branch's first-loss pool, redistribution to
+   other borrowers in the branch, a deployment-wide first-loss pool or reserve,
+   and finally the holders? When a branch's losses exceed its first-loss pool,
+   who pays: every holder of that synthetic, a shared reserve, or nobody, in
+   which case the synthetic trades below its price?
+6. **Liquidation path.** Which liquidation path should the software provide: a
+   first-loss pool, an auction (for example the
+   [RFP-014](./RFP-014-liquidation-auction-engine.md) engine) or both? Who
+   triggers it, and what does the trigger receive?
+7. **Role level.** At what level is each role set: deployment, synthetic or
+   branch?
+8. **Shutdown.** Should one branch be able to shut down without touching the
+   others?
+9. **New collateral or synthetics in a live deployment.** Should an added branch
+   be isolated from the holders already in (its own first-loss pool, debt ceiling
+   and shutdown) by default, or optionally?
+10. **Starting ceiling.** Does a new branch start with a debt ceiling of zero,
+    raised later by the risk role, or with a value the deployer sets?
+11. **Open positions.** Do risk changes apply to open positions or only to new
+    ones?
+12. **Peg mechanism and oracle bounds.** Beyond repaying at the oracle price,
+    which peg mechanisms should the software provide, and should it include a
+    rate mechanism (changing a borrowing rate or fee to move demand for the
+    synthetic)? Which oracle limits, such as maximum price age and maximum jump,
+    are fixed in code, and which does the deployer set through the oracle role?
+13. **Protocol token roles.** Which roles can the protocol token play in the
+    software: carrying the votes and vetoes of a governance program, receiving
+    fees or rewarding first-loss depositors, or acting as a backstop in the loss
+    path? The backstop is optional: Indigo's token has no role in the loss path.
+14. **Role grouping.** Are the seven roles the right split? The grouping is a
+    proposal. Per-role controllers exist in Aave V3 and Morpho Vault V2, but this
+    split is not seen elsewhere.
+15. **Demonstrated synthetics.** Should one of the demonstrated synthetics be
+    `sXMR` or `sZEC`, given that RFP-020 delivers XMR/USD and ZEC/USD feeds on the
+    current testnet, or is the choice left to proposals?
+16. **Lending-market substrate.** Should position accounting be built on an
+    existing LEZ lending market, such as one implementing
+    [RFP-008](./RFP-008-lending-borrowing-protocol.md), in the style of
+    MakerDAO's Direct Deposit modules?
+17. **Keeper software.** Should the delivery include reference software that
+    third parties may run to monitor positions and trigger liquidations?
+    Liquidation remains permissionless and does not depend on it.
+18. **Formal verification.** Should the invariants in Technical Request item 11
     be formally verified?
 
 ## ⚠️ Identified Risks
 
-- **Price feed manipulation or failure:** a manipulated, stale or thinly sourced
-  feed can let positions mint too much or be liquidated unfairly.
-- **Collateral price collapse:** a fast fall in collateral value can leave debt
-  above collateral value before positions are liquidated.
-- **Stability pool exhaustion:** liquidations larger than the pool's deposits
-  fall to the shortfall mechanism (Open Question 4) and can reach other
-  positions.
-- **Authority misuse:** admin and freeze authorities can change parameters or
-  pause operations, depending on how a deployment configures them.
-- **Fragmentation:** competing deployments split liquidity across distinct
-  tokens (Open Question 10).
-- **Liquidation economics:** the compensation may not cover the cost of
-  triggering a liquidation, including reverted attempts and MEV.
+- **Launch collateral does not exist yet:** the RFP-022 submission window closed
+  on 18 November 2026 with no award announced, and mainnet deployment is outside
+  its scope. Strata runs only on Bitcoin signet with no mainnet date, and Logos
+  has no RFP for it yet.
+- **Bridged collateral:** with one token per synthetic, every holder carries
+  every collateral, so a bridge failure reaches all of them. The limit on each
+  collateral's share bounds it, but it only blocks deposits and does not act when
+  prices alone push a share over the limit.
+- **Native Logos collateral:** with no outside market, its price may come from a
+  LEZ pool that a large trade can push, and it tends to fall when demand for the
+  synthetic does. A collateral stablecoin valued at par is the same shortcut that
+  hides a depeg from the ratio check.
+- **Price feed failure:** shared legs fail together, since an ETH/USD outage hits
+  every synthetic priced against it, and thin XMR venues may weaken the XMR/USD
+  feed. Repaying or swapping at a stale oracle price can be exploited.
+- **Protocol token:** control follows a token price. A token that backs its own
+  synthetics is how Synthetix (SNX) and Mirror (LUNA) failed.
+- **Every addition:** a new collateral or synthetic exposes the holders already
+  in the deployment to an asset they did not choose.
+- **Mutable program:** a private transaction that calls a mutable program must
+  name it, so only an immutable program can be called without revealing which
+  program ran.
+- **Existing authority libraries:** [RFP-001](./RFP-001-admin-authority-lib.md)
+  allows one authority per program and no two-step transfer, and
+  [RFP-002](./RFP-002-freeze-authority-lib.md) can freeze repayment and
+  liquidation. Neither matches the roles here without changes.
+- **Controller programs:** the LEZ multisig program's last commit predates
+  current LEZ, so whether it works as a role's controller is not verified.
+- **Liquidation economics:** the incentive may not cover the cost of triggering
+  a liquidation, including reverted attempts and MEV.
 
 ## ✅ Technical Request
 
 These are subject to changes as we progress with the RFP selection process.
 
-01. A single deployment issues several synthetics. Each is a fungible LEZ token
-    (sASSET) tracking the price of one asset as reported by its configured price
-    feeds, with its own risk parameters and stability pool.
-02. A user opens a position by depositing collateral from the deployment's
-    collateral allow-list and minting sASSET, provided the position's
-    collateralisation ratio (c-ratio) at the current price is at or above the
-    synthetic's minimum. A holder can add or withdraw collateral, mint further
-    and repay in any amount. Withdrawals and mints that would leave the position
-    below the minimum c-ratio are rejected, and repaying the full debt releases
-    all collateral. Only the holder can withdraw collateral, mint or close;
-    anyone can repay debt or add collateral.
-03. Each synthetic has a configurable debt ceiling and an issuance cap relative
-    to its stability pool deposits, and each collateral asset a configurable
-    concentration cap. Mints that would exceed any of them are rejected.
-04. Fees follow Design Decisions: configured recipients and shares, with
-    stability pool depositors credited pro rata to their deposits.
-05. Prices are obtained by message from the configured price-feed programs and
-    follow the RFP-019 price data standard. A synthetic's price guards (see Open
-    Question 8) reject mints and collateral withdrawals when the price fails
-    them. The proposal specifies and documents how liquidation behaves in that
-    case.
-06. Any account can trigger the liquidation of a position whose c-ratio is below
-    the synthetic's liquidation threshold, and receives the liquidation
-    compensation: the reserve and a share of the position's collateral, capped
-    per synthetic.
-07. Any account can deposit sASSET into a synthetic's stability pool and
-    withdraw its deposit, less its share of debt absorbed by liquidations. On
-    liquidation, the program burns sASSET from the pool equal to the position's
-    debt, credits the position's collateral (less the compensation share, and up
-    to the debt's value plus the configured liquidation penalty) to depositors
-    pro rata, and returns any remaining collateral to the position holder.
-    Burning, writing off the debt and crediting collateral happen in one
-    transaction and succeed or fail together. The proposal specifies and
-    implements what happens when the pool cannot cover the debt (see Open
-    Question 4).
-08. These are set at initialisation and, where the deployment allows it, changed
-    through its admin authority: the collateral allow-list and concentration
-    caps; for each synthetic, its price feeds, minimum c-ratio, liquidation
-    threshold, penalty, reserve and compensation share and cap, debt ceiling,
-    issuance cap and price guards; any fees, fee recipients and shares; the
-    program account ids of the price-feed, collateral-token and sASSET token
-    programs; and the admin and freeze authorities. The freeze authority can
-    pause minting and collateral withdrawal, per synthetic or for the whole
-    deployment, while repayment, adding collateral, liquidation and stability
-    pool withdrawals remain available.
-09. The program emits events for position changes, liquidations, stability pool
-    deposits and withdrawals, and configuration changes.
-10. For each synthetic, outstanding sASSET supply equals the total debt recorded
-    across positions (except debt redistributed under the pool shortfall
-    mechanism, which is accounted for separately); no user operation other than
-    a price change leaves a position below the minimum c-ratio; and in each
-    stability pool, depositors' withdrawable deposits, collateral gains and fee
-    income equal the pool's holdings, up to documented rounding. Mint, repay and
-    liquidation flows do not depend on a credit to a private account being
-    delivered in the same transaction.
-11. The cost of liquidating a position does not grow with the number of stability
-    pool depositors.
+01. A user opens a position by depositing collateral from the deployment's
+    collateral list and minting sASSET, provided the position's collateralisation
+    ratio (c-ratio) at the current price is at or above the branch's minimum. A
+    holder can add or withdraw collateral, mint further and repay in any amount.
+    Withdrawals and mints that would leave the position below the minimum c-ratio
+    are rejected, and repaying the full debt releases all collateral. Only the
+    holder can withdraw collateral, mint or close; anyone can repay debt or add
+    collateral.
+02. A synthetic is one fungible LEZ token whatever the collateral behind it.
+    Each branch has its own collateral ratio, price feed and debt ceiling, and
+    mints beyond a ceiling are rejected. Each collateral has a configurable
+    limit on its share of total collateral, enforced by rejecting a deposit that
+    would breach it.
+03. The program obtains prices from price accounts in the RFP-019 format, checks
+    the pair and rejects a price older than its own maximum age, so that the
+    price's age is part of its validity. Collateral and debt are valued in one
+    common unit from feeds, and no unit is fixed at 1.
+04. A Proxy Oracle program reads one to n price accounts for a pair and
+    publishes their median in the RFP-019 format. How it treats missing or stale
+    inputs is documented.
+05. The delivery provides at least one liquidation path (Open Question 6). Any
+    account can trigger the liquidation of a position below its liquidation
+    threshold and receives a configured incentive. The debt is written off and
+    the collateral is distributed in one transaction, which succeeds or fails as
+    a whole. The delivery provides the loss path steps chosen under Open
+    Question 5.
+06. Each role in Design Decisions has one controller account, set at deployment,
+    that can be a renounced account, a multisig program account or a governance
+    program account. The core program checks only that the caller is authorised
+    as the controller. A test or demo shows the interface working with the
+    RFP-005 multisig as a role's controller.
+07. The rules in Design Decisions hold in every mode: one-way renounce, two-step
+    transfer, bounds in code, no role able to move collateral or block repaying
+    and withdrawing, events for every change, and a minimum delay per role fixed
+    at deployment. The guardian can only pause new minting, its pause expires on
+    its own, and repaying, adding collateral, withdrawing excess collateral and
+    liquidating stay available.
+08. Listing a collateral or synthetic can be reversed by removal, which stops new
+    debt and never seizes positions. The shutdown role starts an exit path for
+    holders and borrowers.
+09. Fees (mint fee and borrower rate) and their recipients are configured per
+    deployment within the bounds in code, and may be zero.
+10. A deployment can be configured with a protocol token, which cannot be listed
+    as collateral for the deployment's own synthetics.
+11. For each synthetic, outstanding sASSET supply equals the total debt recorded
+    across positions, with any redistributed debt accounted for separately. No
+    user operation other than a price change leaves a position below the minimum
+    c-ratio. Where a first-loss pool is provided, depositors' withdrawable
+    deposits, collateral gains and fee income equal the pool's holdings, up to
+    documented rounding, and the cost of a liquidation does not grow with the
+    number of depositors. Mint, repay and liquidation flows do not depend on a
+    credit to a private account being delivered in the same transaction.
 12. Users can hold sASSET and collateral in private accounts and interact with
-    the program from them. Position and stability pool state are held in public
-    accounts, and before a user confirms an operation from a private account,
-    the GUI shows what will be recorded in public state.
+    the program from them. Position state is held in public accounts, and before
+    a user confirms an operation from a private account, the GUI shows what will
+    be recorded in public state.
 13. sASSET and the program expose a documented message interface, so that DEXes,
     lending markets and other LEZ programs can integrate sASSET without changes
     to this program.
 14. The mini-app shows, for each of the user's positions: collateral, debt,
     c-ratio, liquidation price, and the current price with its age. For each
-    synthetic: total debt, debt ceiling, issuance cap headroom and stability pool
-    deposits. For each of the user's stability pool deposits: the deposit, the
-    collateral gained from liquidations and any fee income. The CLI can trigger
-    a liquidation.
+    synthetic: total debt, debt ceilings and each collateral's share. For each
+    deployment: the controller and effective mode of each role, and its delay.
+    The CLI can trigger a liquidation.
 15. Documentation states the testnet default value of every configuration
     parameter and how it affects position safety; for each synthetic configured
     on testnet, its price feeds, their redundancy and manipulation resistance;
     the threat model of each collateral asset used in testing; and the cost of
     triggering a liquidation, including reverted attempts, relative to the
-    compensation, with the MEV considerations of the liquidation flow.
+    incentive, with the MEV considerations of the liquidation flow.
 16. A threat model covers at least price-feed manipulation, collateral price
-    collapse, stability pool exhaustion, and misuse of the admin and freeze
-    authorities. The program undergoes an independent third-party security audit
-    before any mainnet deployment, and the report is published. Proposals state
-    whether the audit is in their scope and budget or procured separately.
-17. At least two synthetics are configured on the current LEZ testnet.
+    collapse, first-loss exhaustion, and misuse of the roles. The program
+    undergoes an independent third-party security audit before any mainnet
+    deployment, and the report is published. Proposals state whether the audit
+    is in their scope and budget or procured separately.
+17. At least two synthetics are demonstrated on the current LEZ testnet, in one
+    deployment or two (Open Question 3).
 18. Every requirement in this section has at least one corresponding test.
 
 ### Standard Deliverables
@@ -314,8 +384,8 @@ reviewed in the last phase of the RFP selection process.
     install in Basecamp and `logosctl`.
 04. A CLI using the Logos Core headless framework and the core module. It may
     have fewer features than the GUI mini-app but must support all essential
-    operations (open, mint, repay, collateral changes, stability pool deposit
-    and withdrawal, liquidation, and the position and pool queries).
+    operations (open, mint, repay, collateral changes, liquidation, role and
+    configuration changes, and the position and deployment queries).
 05. An IDL for the LEZ program, using [SPEL](https://github.com/logos-co/spel).
 06. Documented compute unit usage of each operation (LEZ's per-transaction
     compute budget may change during testnet).
@@ -346,8 +416,8 @@ reviewed in the last phase of the RFP selection process.
 
 ## 👤 Recommended Team Profile
 
-- CDP and stablecoin protocol design (Liquity, MakerDAO, Synthetix or similar),
-  in particular liquidation and stability pool mechanics
+- CDP and stablecoin protocol design (MakerDAO, Synthetix, Indigo or similar),
+  in particular liquidation and first-loss mechanics
 - Price oracle integration and manipulation resistance
 - RISC Zero zkVM program development in Rust, or Solana/SVM program development
 - Qt, QML and C++ front-end development (Logos ui modules) for DeFi applications
@@ -367,15 +437,17 @@ All code must be released under the **MIT+Apache2.0 License**.
 
 - [RFP-001 — Admin Authority Library](./RFP-001-admin-authority-lib.md)
 - [RFP-002 — Freeze Authority Library](./RFP-002-freeze-authority-lib.md)
+- [RFP-005 — Multisig and Coordination](./RFP-005-multisig-and-coordination.md)
 - [RFP-008 — Lending & Borrowing Protocol](./RFP-008-lending-borrowing-protocol.md)
+- [RFP-013 — Reflexive Stablecoin Protocol](./RFP-013-reflexive-stablecoin-protocol.md)
+- [RFP-014 — Liquidation & Auction Engine](./RFP-014-liquidation-auction-engine.md)
 - [RFP-019 — On-Chain TWAP Oracle](./RFP-019-twap-oracle.md) (canonical oracle
   price data standard)
 - [RFP-020 — RedStone Off-Chain Oracle Adaptor for LEZ](./RFP-020-redstone-oracle-adaptor.md)
+- [RFP-022 — Wrapped ERC-20](./RFP-022-wrapped-erc20.md)
 - [Logos Execution Zone repository](https://github.com/logos-blockchain/logos-execution-zone)
 - [LEZ actor program development book](https://github.com/logos-blockchain/logos-execution-zone/tree/moudy/guide-mdbook-fixes/docs/actor-program-development-book/src)
   (draft)
-- [Liquity v1 repository](https://github.com/liquity/dev) (stability pool and
-  liquidation design)
 - [Appendix: CDP Synthetics Ecosystem](../appendix/synthetics-ecosystem.md)
   (deployed protocols, fees and liquidation incentives)
 - [Synthetix SIP-302 (Pools V3)](https://sips.synthetix.io/sips/sip-302)
