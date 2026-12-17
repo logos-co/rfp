@@ -1,5 +1,5 @@
 ---
-note: This metadata is for internal programme tracking only. It is not part of this specification and does not form part of its requirements.
+note: This metadata is for internal programme tracking only. It is not part of this document and does not form part of its requirements.
 id: RFP-014
 title: Liquidation & Auction Engine
 tier: L
@@ -11,17 +11,17 @@ dependencies:
   - id: RFP-019
     reason: Price feeds for liquidation triggers and auction pricing are read through the LEZ oracle data standard defined in RFP-019; RFP-019 (TWAP) and RFP-020 (RedStone) feeds are illustrative sources.
   - id: LEZ-token-program
-    reason: Requires a token program compatible with the LEZ testnet 0.4 actor model, with transfer, mint and burn authorised by PDAs of the instance, to hold seized collateral, settle auction payouts, and mint and burn the protocol token.
+    reason: Requires a token program compatible with the current LEZ testnet, with transfer, mint and burn authorised by PDAs of the instance, to hold seized collateral, settle auction payouts, and mint and burn the protocol token.
 ---
 
 # RFP-014 — Liquidation & Auction Engine
 
-> **Note.** This specification describes an outcome that may benefit the Logos
+> **Note.** This document describes an outcome that may benefit the Logos
 > ecosystem. It is a proposal rather than an instruction. Its requirements
 > reflect the technical compatibility with the Logos technology stack and are
 > the criteria against which proposals and milestones are evaluated. Logos makes
-> no representation as to the legal or regulatory treatment of this
-> specification or any implementation of it in any jurisdiction.
+> no representation as to the legal or regulatory treatment of this document or
+> any implementation of it in any jurisdiction.
 >
 > Teams implementing it are solely responsible for (i) assessing the risks and
 > implications of what they build; (ii) obtaining their own professional advice;
@@ -48,13 +48,14 @@ dependencies:
 ## 🧭 Overview
 
 Build a permissionless liquidation and auction program for collateralized debt
-position (CDP) protocols on the Logos Execution Zone (LEZ), delivered for LEZ
-testnet 0.4. It detects undercollateralized positions, seizes their collateral
-and sells it in auctions where the discount to market price grows over time,
-until the debt is covered. Surplus and bad debt are managed through separate
-surplus and debt auctions. The program is reusable: CDP developers deploy and
-configure an instance independently for each host protocol. The design follows
-the auction model of [RAI / Reflexer Finance](https://reflexer.finance/); the
+position (CDP) protocols on the Logos Execution Zone (LEZ), delivered for the
+current LEZ testnet. It detects undercollateralized positions, seizes their
+collateral and sells it in auctions where the discount to market price grows
+over time, until the debt is covered. Surplus and bad debt are managed through
+separate surplus and debt auctions. The program is reusable: CDP developers
+deploy and configure an instance independently for each host protocol. The
+design follows the auction model of
+[RAI / Reflexer Finance](https://reflexer.finance/); the
 [companion appendix](../appendix/appendix-liquidation-auction-ecosystem.md)
 surveys liquidation mechanisms.
 
@@ -78,6 +79,9 @@ its own assessment.
   or special permission.
 - **Reusable:** independently configured instances integrate with any host CDP
   protocol through a defined interface.
+- **Open to competing deployments:** anyone can deploy the program as it is,
+  with their own configuration, so that deployments can compete. This needs no
+  permission and no change to the program.
 - **Neutral:** no hardcoded authority holder and no hardcoded production
   parameter values.
 - **Isolated:** concurrent auctions do not interfere, and a failing price feed
@@ -104,9 +108,9 @@ its own assessment.
 
 ### Platform Dependencies
 
-The program depends on the availability, on testnet 0.4, of the following
-capabilities. Proposals must state which implementation of each they build
-against, and how a change to its interface would be absorbed.
+The program depends on the availability, on the current LEZ testnet, of the
+following capabilities. Proposals must state which implementation of each they
+build against, and how a change to its interface would be absorbed.
 
 1. **Price feeds** for collateral valuation and liquidation triggers, read
    through the
@@ -194,10 +198,10 @@ reviewed in the last phase of the RFP selection process.
 05. An IDL for the LEZ program, using [SPEL](https://github.com/logos-co/spel).
 06. Documented compute unit usage of each operation (LEZ's per-transaction
     compute budget may change during testnet).
-07. The LEZ program is delivered for LEZ testnet 0.4: it is deployed and tested
-    on LEZ testnet 0.4.
+07. The LEZ program is delivered for the current LEZ testnet: it is deployed and
+    tested on it.
 08. Any other Logos component used as a dependency, including Basecamp, uses the
-    testnet 0.4 release.
+    release for the current LEZ testnet.
 09. End-to-end integration tests run against a LEZ sequencer (standalone mode)
     with `RISC0_DEV_MODE=0` and are included in CI.
 10. CI is green on the default branch.
@@ -248,13 +252,13 @@ All code must be released under the **MIT+Apache2.0 License**.
 - [Appendix: Liquidation & Auction Ecosystem](../appendix/appendix-liquidation-auction-ecosystem.md)
 
 The Resources listed above, and any third-party material referred to elsewhere
-in this specification, are for informational purposes only and are intended
-solely as guidance regarding tools or other artefacts that may be relevant to
-preparing a Submission under the Program. They may include, or may refer to,
-earlier published specifications, some of which may have received Submissions.
-Logos does not endorse or approve, and makes no representation regarding, any
-Submission or referenced material. It is ultimately the Applicant's
-responsibility to determine whether, and how, if at all, to use any Resource.
+in this document, are for informational purposes only and are intended solely as
+guidance regarding tools or other artefacts that may be relevant to preparing a
+Submission under the Program. They may include, or may refer to, earlier
+published RFP documents, some of which may have received Submissions. Logos does
+not endorse or approve, and makes no representation regarding, any Submission or
+referenced material. It is ultimately the Applicant's responsibility to
+determine whether, and how, if at all, to use any Resource.
 
 ## ✏️ How to Apply
 

@@ -6,7 +6,7 @@ status: draft
 category: Applications & Integrations
 dependencies:
   - id: RFP-013
-    reason: Provides the stablecoin program, core module and CLI, including shared position operations, private account handling and seed recovery; final integration requires versions delivered for LEZ testnet 0.4.
+    reason: Provides the stablecoin program, core module and CLI, including shared position operations, private account handling and seed recovery; final integration requires versions delivered for the current LEZ testnet.
 ---
 
 # RFP-033 — Reflexive Stablecoin Position Management UI
@@ -15,12 +15,12 @@ dependencies:
 > separate liquidation and auction UI RFP over
 > [RFP-014](./RFP-014-liquidation-auction-engine.md) will be prioritised.
 
-> **Note.** This specification describes an outcome that may benefit the Logos
+> **Note.** This document describes an outcome that may benefit the Logos
 > ecosystem. It is a proposal rather than an instruction. Its requirements
 > reflect the technical compatibility with the Logos technology stack and are
 > the criteria against which proposals and milestones are evaluated. Logos makes
-> no representation as to the legal or regulatory treatment of this
-> specification or any implementation of it in any jurisdiction.
+> no representation as to the legal or regulatory treatment of this document or
+> any implementation of it in any jurisdiction.
 >
 > Teams implementing it are solely responsible for (i) assessing the risks and
 > implications of what they build; (ii) obtaining their own professional advice;
@@ -49,12 +49,12 @@ dependencies:
 Build the Logos mini-app for the reflexive stablecoin of
 [RFP-013](./RFP-013-reflexive-stablecoin-protocol.md), in which a user opens a
 collateralised position, mints the stablecoin against it, monitors its health,
-adjusts it and closes it (delivered for LEZ testnet 0.4). The RFP-013 program,
-core module and CLI provide the operations, the private account path, position
-discovery and recovery; this RFP covers the Logos ui module built on them. It
-serves first-time borrowers, active managers of many positions, privacy-first
-users, and CLI users who manage the same positions from both interfaces.
-Liquidation and auction screens belong to a separate UI RFP over
+adjusts it and closes it (delivered for the current LEZ testnet). The RFP-013
+program, core module and CLI provide the operations, the private account path,
+position discovery and recovery; this RFP covers the Logos ui module built on
+them. It serves first-time borrowers, active managers of many positions,
+privacy-first users, and CLI users who manage the same positions from both
+interfaces. Liquidation and auction screens belong to a separate UI RFP over
 [RFP-014](./RFP-014-liquidation-auction-engine.md). A team likely to succeed has
 shipped CDP or lending interfaces and built QML ui modules over core modules.
 
@@ -90,7 +90,7 @@ single static number leaves users unaware of how close they are to liquidation.
 
 ### Platform Dependencies
 
-The RFP-013 program and core module, delivered for LEZ testnet 0.4
+The RFP-013 program and core module, delivered for the current LEZ testnet
 ([logos-blockchain/lez-programs](https://github.com/logos-blockchain/lez-programs),
 `programs/stablecoin`).
 
@@ -136,9 +136,9 @@ The RFP-013 program and core module, delivered for LEZ testnet 0.4
   Relying on such a service would break the fully sovereign path expected by the
   Logos ethos, and would expose users' queries to a third party.
 - **Upstream compatibility and schedule:** final acceptance depends on RFP-013
-  program and core module versions delivered for LEZ testnet 0.4. Proposals
-  identify their interface assumptions and how breaking changes would affect
-  scope and schedule.
+  program and core module versions delivered for the current LEZ testnet.
+  Proposals identify their interface assumptions and how breaking changes would
+  affect scope and schedule.
 - **Usage from private accounts:** time-sensitive operations, such as adding
   collateral or repaying debt when a position nears the minimum ratio, may not
   complete in time from a private account because of client-side proving time.
@@ -201,11 +201,11 @@ reviewed in the last phase of the RFP selection process.
     and released with
     [logos-modules-release-action](https://github.com/logos-co/logos-modules-release-action),
     installable on Linux and macOS.
-04. The mini-app is delivered for LEZ testnet 0.4: it is deployed and tested on
-    LEZ testnet 0.4 with RFP-013 program and core module versions for the same
+04. The mini-app is delivered for the current LEZ testnet: it is deployed and
+    tested on it with RFP-013 program and core module versions for the same
     release, recorded in the final test report.
 05. Any other Logos component used as a dependency, including Basecamp, uses the
-    testnet 0.4 release.
+    release for the current LEZ testnet.
 06. End-to-end tests, on both paths, run against a LEZ sequencer (standalone
     mode) with the RFP-013 program deployed, and are included in CI.
 07. CI is green on the default branch.
@@ -242,7 +242,7 @@ reviewed in the last phase of the RFP selection process.
 ## ⏱ Timeline Expectations
 
 Estimated duration: **8–12 weeks**, excluding time spent waiting for the RFP-013
-program and core module to be available on LEZ testnet 0.4.
+program and core module to be available on the current LEZ testnet.
 
 The applicant's own timeline is part of the roadmap shared privately in the
 final stage of the process.
@@ -268,13 +268,13 @@ All code must be released under the **MIT+Apache2.0 License**.
 - [RAI Whitepaper](https://github.com/reflexer-labs/whitepapers/blob/master/English/rai-english.pdf)
 
 The Resources listed above, and any third-party material referred to elsewhere
-in this specification, are for informational purposes only and are intended
-solely as guidance regarding tools or other artefacts that may be relevant to
-preparing a Submission under the Program. They may include, or may refer to
-earlier published specifications, some of which may have received Submissions.
-Logos does not endorse or approve, and makes no representation regarding, any
-Submission or referenced material. It is ultimately the Applicant’s
-responsibility to determine whether, and how, if at all, to use any Resource.
+in this document, are for informational purposes only and are intended solely as
+guidance regarding tools or other artefacts that may be relevant to preparing a
+Submission under the Program. They may include, or may refer to earlier
+published RFP documents, some of which may have received Submissions. Logos does
+not endorse or approve, and makes no representation regarding, any Submission or
+referenced material. It is ultimately the Applicant’s responsibility to
+determine whether, and how, if at all, to use any Resource.
 
 ## ✏️ How to Apply
 
