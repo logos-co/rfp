@@ -103,8 +103,10 @@ its own assessment.
 - **Protocol token:** each instance is configured with a protocol token, which
   debt auctions mint and sell to cover shortfalls, and surplus auctions buy and
   burn. It is any standard mintable fungible token of the LEZ token program,
-  with its mint authority assigned to the instance; it needs no other feature.
-  The delivery is tested with such a token.
+  with its mint authority assigned to the instance; the engine needs no other
+  feature. A deployer may configure a token that has other features or uses, for
+  example as a governance token; these are out of scope. The delivery is tested
+  with a standard mintable token.
 
 ### Platform Dependencies
 
