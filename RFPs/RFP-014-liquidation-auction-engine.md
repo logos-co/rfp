@@ -52,8 +52,8 @@ position (CDP) protocols on the Logos Execution Zone (LEZ), delivered for the
 current LEZ testnet. It detects undercollateralized positions, seizes their
 collateral and sells it in auctions where the discount to market price grows
 over time, until the debt is covered. Surplus and bad debt are managed through
-separate surplus and debt auctions. The program is reusable: CDP developers
-deploy and configure an instance independently for each host protocol. The
+separate surplus and debt auctions. The program is reusable: it may be
+independently deployed and configured for use with individual CDP protocols. The
 design follows the auction model of
 [RAI / Reflexer Finance](https://reflexer.finance/); the
 [companion appendix](../appendix/appendix-liquidation-auction-ecosystem.md)
@@ -61,17 +61,18 @@ surveys liquidation mechanisms.
 
 ## 🔥 Why This Matters
 
-A CDP protocol keeps its debt backed only if undercollateralized positions are
-liquidated quickly and at fair prices, so liquidation is critical to any
-stablecoin or lending product on LEZ. Collateral auctions are a standard CDP
-component in other ecosystems, such as Sky/MakerDAO's Liquidation 2.0 Dutch
-auctions and Reflexer's discount auction houses, but there the logic is coupled
-to a single host protocol. Specified as a separate program with a defined host
-interface, it lets a CDP protocol such as
-[RFP-013](./RFP-013-reflexive-stablecoin-protocol.md), or any other that
-implements the interface, integrate without reimplementing auctions. Each
-independently deployed instance carries its own configuration, which requires
-its own assessment.
+A CDP protocol relies on liquidation to keep outstanding debt backed by
+collateral: when a position's collateral value falls below the required ratio,
+the collateral is seized and sold to cover the debt. Collateral auction systems
+of this kind are a standard component of CDP protocols in other ecosystems,
+including Sky/MakerDAO's Liquidation 2.0 Dutch auctions and Reflexer's discount
+auction houses on Ethereum, where the liquidation logic is typically coupled to
+a single host protocol. This RFP describes it as a separate program with a
+defined host interface, so that a CDP protocol such as the one described in
+[RFP-013](./RFP-013-reflexive-stablecoin-protocol.md), or another CDP design
+that implements the interface, can integrate with it without reimplementing the
+auction logic. Each independently deployed instance carries its own
+configuration, which requires its own assessment.
 
 ## 🎯 Desired Properties
 
@@ -83,7 +84,8 @@ its own assessment.
   with their own configuration, so that deployments can compete. This needs no
   permission and no change to the program, especially once audited.
 - **Neutral:** no hardcoded authority holder and no hardcoded production
-  parameter values.
+  parameter values; these are configuration choices of whoever initialises the
+  instance.
 - **Isolated:** concurrent auctions do not interfere, and a failing price feed
   affects only its own collateral type.
 - **Sound state:** auction state transitions are atomic and one-way, and
@@ -121,11 +123,11 @@ build against, and how a change to its interface would be absorbed.
    choice. [RFP-020](./RFP-020-redstone-oracle-adaptor.md) (RedStone) and
    [RFP-019](./RFP-019-twap-oracle.md) (TWAP) feeds are illustrative sources.
 2. **A host CDP protocol** that provides positions to liquidate and implements
-   the host interface such as
-   [RFP-013](./RFP-013-reflexive-stablecoin-protocol.md).
+   the host interface. [RFP-013](./RFP-013-reflexive-stablecoin-protocol.md) is
+   an illustrative example.
 3. **LEZ token program**, with transfer, mint and burn authorised by PDAs of the
-   instance: to hold seized collateral, settle payouts, and mint and burn the
-   protocol token.
+   instance: to hold seized collateral and settle payouts according to its
+   programmed rules, and to mint and burn the protocol token.
 
 ## ❓ Open Questions
 
@@ -215,11 +217,11 @@ reviewed in the last phase of the RFP selection process.
 13. Documentation in repo for the CLI, covering the core operator/user journey.
 14. Figma designs or equivalent for all GUI artifacts.
 15. A privacy and anonymisation properties document covering: what on-chain
-    state and transaction data is visible to observers; what data is protected
-    when the private account path is used; trust assumptions, specifying which
-    guarantees are enforced by the on-chain program and which depend on correct
-    client behaviour; and what happens if a user bypasses the expected
-    interaction path.
+    state and transaction data is visible to observers; what is not recorded in
+    public on-chain state when the private account path is used; trust
+    assumptions, specifying which guarantees are enforced by the on-chain
+    program and which depend on correct client behaviour; and what happens if a
+    user bypasses the expected interaction path.
 16. A design decision log in repo recording each major design decision and
     choice: the context, the options considered, the option chosen, and the
     rationale and trade-offs. The log is updated as decisions are made and is
@@ -242,7 +244,7 @@ final stage of the process.
 
 ## 🌍 Open Source Requirement
 
-All code must be released under the **MIT+Apache2.0 License**.
+All code must be released under the **MIT+Apache2.0 dual License**.
 
 ## 📚 Resources
 

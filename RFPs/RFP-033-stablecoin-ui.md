@@ -249,7 +249,7 @@ final stage of the process.
 
 ## 🌍 Open Source Requirement
 
-All code must be released under the **MIT+Apache2.0 License**.
+All code must be released under the **MIT+Apache2.0 dual License**.
 
 ## 📚 Resources
 
