@@ -6,7 +6,7 @@ status: draft
 category: Applications & Integrations
 dependencies:
   - id: RFP-013
-    reason: Provides the stablecoin program, core module and CLI, including shared position operations, private account handling and seed recovery; final integration requires versions delivered for the current LEZ testnet.
+    reason: The interface operates the stablecoin program described in RFP-013 through a core module providing position operations, private account handling, discovery and seed recovery, delivered for the current LEZ testnet; the core module and CLI described in RFP-013 are illustrative examples.
 ---
 
 # RFP-033 — Reflexive Stablecoin Position Management UI
@@ -49,12 +49,12 @@ dependencies:
 Build the mini-app, delivered as a ui module, for the reflexive stablecoin of
 [RFP-013](./RFP-013-reflexive-stablecoin-protocol.md), in which a user opens a
 collateralised position, mints the stablecoin against it, monitors its health,
-adjusts it and closes it (delivered for the current LEZ testnet). The RFP-013
-program, core module and CLI provide the operations, the private account path,
-position discovery and recovery; this RFP covers the ui module built on them. It
-serves first-time borrowers, active managers of many positions, privacy-first
-users, and CLI users who manage the same positions from both interfaces.
-Liquidation and auction screens belong to a separate UI RFP over
+adjusts it and closes it (delivered for the current LEZ testnet). A core module
+for that program provides the operations, the private account path, position
+discovery and recovery; this RFP covers the ui module built on it. It serves
+first-time borrowers, active managers of many positions, privacy-first users,
+and CLI users who manage the same positions from both interfaces. Liquidation
+and auction screens belong to a separate UI RFP over
 [RFP-014](./RFP-014-liquidation-auction-engine.md). A team likely to succeed has
 shipped CDP or lending interfaces and built QML ui modules over core modules.
 
@@ -78,21 +78,27 @@ single static number leaves users unaware of how close they are to liquidation.
 - **Recoverable:** every position is recoverable from the wallet seed alone.
 - **Self-reliant:** no mandatory third-party service, and no user data sent
   beyond the configured sequencer and node.
-- **Interoperable:** the same positions are manageable from the mini-app and the
-  RFP-013 CLI.
+- **Interoperable:** the same positions are manageable from the mini-app and
+  from other clients of the same core module, such as a CLI.
 
 ## 🧩 Design Decisions and Technical Constraints
 
-- **Built on the RFP-013 core module:** position operations, discovery,
-  previews, projections, the private account path and recovery come from that
-  core module and are not reimplemented in the UI. All off-chain software is
-  delivered as core modules or ui modules. A separate CLI is not a deliverable.
+- **Built on a core module:** position operations, discovery, previews,
+  projections, the private account path and recovery come from a core module for
+  the RFP-013 program and are not reimplemented in the UI. All off-chain
+  software is delivered as core modules or ui modules. A separate CLI is not a
+  deliverable.
 
 ### Platform Dependencies
 
-The RFP-013 program and core module, delivered for the current LEZ testnet
+The interface depends on the availability, on the current LEZ testnet, of the
+stablecoin program described in RFP-013 and of a core module for it providing
+position operations, discovery, private account handling and recovery. The
+program and core module described in RFP-013
 ([logos-blockchain/lez-programs](https://github.com/logos-blockchain/lez-programs),
-`programs/stablecoin`).
+`programs/stablecoin`) are illustrative examples. Proposals must state which
+implementation they build against, and how a change to its interface would be
+absorbed.
 
 ## ❓ Open Questions
 
@@ -106,39 +112,39 @@ The RFP-013 program and core module, delivered for the current LEZ testnet
 2. What data does the mini-app need to collect to display the information users
    rely on for their decisions? Does any of it require long-lasting or
    large-scale data collection, usually provided by centralised indexers in
-   other DeFi ecosystems? If so, how can a fully sovereign path be provided, as
-   per the Logos ethos?
+   other DeFi ecosystems? If so, how can users rely only on their own configured
+   node, without depending on a centralised service?
 3. Building on Question 2: should the mini-app show history per position
    (collateral, debt and ratio over time) and protocol history (market price,
    redemption price, redemption rate)? If so, how is that history collected and
-   kept on the sovereign path?
+   kept without such a service?
 4. Should this mini-app interact with the RFP-014 liquidation and auction UI? Or
    is there information a user should access directly from this mini-app through
    the RFP-014 core module, such as what was seized from a liquidated position,
    the debt cleared, and anything returned?
 5. Should the mini-app notify the user, while running, when a position crosses
-   the warning margin? Does the RFP-013 core module already provide adequate
-   automated actions in response? From a UI perspective, what approval needs to
-   be in place to enable a potential "hot wallet" approach?
+   the warning margin? Does the core module already provide adequate automated
+   actions in response? From a UI perspective, what approval needs to be in
+   place to enable a potential "hot wallet" approach?
 6. How does the mini-app integrate with multiple wallets: the LEZ core module
    wallet today, and the Wallet Provider SDK of
    [LP-0021](https://github.com/logos-co/lambda-prize/blob/master/prizes/LP-0021.md)
    once available? The interface holds no key material of its own.
-7. Do the RFP-013 program and core module provide every function this RFP
-   requires or desires? If not, which are missing, and what is the delivery
-   impact?
+7. Do the RFP-013 program and the core module the proposal builds against
+   provide every function this RFP requires or desires? If not, which are
+   missing, and what is the delivery impact?
 
 ## ⚠️ Identified Risks
 
 - **Centralised data collection:** some information users need for their
   decisions, such as history, may require long-lasting or large-scale data
   collection, which other DeFi ecosystems usually get from centralised indexers.
-  Relying on such a service would break the fully sovereign path expected by the
-  Logos ethos, and would expose users' queries to a third party.
-- **Upstream compatibility and schedule:** final acceptance depends on RFP-013
-  program and core module versions delivered for the current LEZ testnet.
-  Proposals identify their interface assumptions and how breaking changes would
-  affect scope and schedule.
+  Relying on such a service would mean users could no longer depend only on
+  their own configured node, and would expose their queries to a third party.
+- **Upstream compatibility and schedule:** final acceptance depends on versions
+  of the RFP-013 program and of the core module the proposal builds against,
+  delivered for the current LEZ testnet. Proposals identify their interface
+  assumptions and how breaking changes would affect scope and schedule.
 - **Usage from private accounts:** time-sensitive operations, such as adding
   collateral or repaying debt when a position nears the minimum ratio, may not
   complete in time from a private account because of client-side proving time.
@@ -161,7 +167,8 @@ These are subject to changes as we progress with the RFP selection process.
 03. List all the user's positions, on both paths, with collateral, debt
     including accrued fee, collateralisation ratio and distance to the minimum.
 04. Recover all the user's positions from the wallet seed alone on a fresh
-    install, including those created through the RFP-013 CLI.
+    install, including those created through other clients of the same core
+    module.
 05. Show protocol state: market price, redemption price, redemption rate (also
     annualised), stability fee rate, minimum ratio, price-feed age and frozen
     status. When the protocol is frozen or the feed is stale, actions the
@@ -189,12 +196,11 @@ These are subject to changes as we progress with the RFP selection process.
 These deliverables are usually expected from most RFP. Exact commitment will be
 reviewed in the last phase of the RFP selection process.
 
-01. A mini-app QML GUI, delivered as a ui module, over the RFP-013 core module,
-    with local build instructions, downloadable assets, loadable in Logos
-    Basecamp.
-02. The mini-app uses the same core module and wallet configuration as the
-    RFP-013 CLI: positions created or changed through either are manageable
-    through the other.
+01. A mini-app QML GUI, delivered as a ui module, over the core module, with
+    local build instructions, downloadable assets, loadable in Logos Basecamp.
+02. The mini-app uses the same core module and wallet configuration as its other
+    clients, such as a CLI: positions created or changed through either are
+    manageable through the other.
 03. All produced core modules and ui modules published in a catalogue of the
     team's own, built from the
     [Logos module catalog template](https://github.com/logos-co/logos-modules-release-base)
@@ -202,18 +208,19 @@ reviewed in the last phase of the RFP selection process.
     [logos-modules-release-action](https://github.com/logos-co/logos-modules-release-action),
     installable on Linux and macOS.
 04. The mini-app is delivered for the current LEZ testnet: it is deployed and
-    tested on it with RFP-013 program and core module versions for the same
-    release, recorded in the final test report.
+    tested on it with versions of the RFP-013 program and of the core module for
+    the same release, recorded in the final test report.
 05. Any other Logos component used as a dependency, including Basecamp, uses the
     release for the current LEZ testnet.
 06. End-to-end tests, on both paths, run against a LEZ sequencer (standalone
     mode) with the RFP-013 program deployed, and are included in CI.
 07. CI is green on the default branch.
 08. A README documents installing the mini-app in Basecamp, connecting to the
-    network, and each user flow, with links to the RFP-013 CLI instructions and
-    examples of using the same positions from both.
-09. Documentation in repo for the integration with the RFP-013 core module,
-    referencing its API documentation and recording required versions.
+    network, and each user flow, with links to the instructions of other clients
+    of the same core module, such as a CLI, and examples of using the same
+    positions from both.
+09. Documentation in repo for the integration with the core module, referencing
+    its API documentation and recording required versions.
 10. Figma designs or equivalent for all screens and states, including warning,
     frozen, stale-feed and in-progress states, with a prototype review before
     implementation, and a usability test and revision before final acceptance

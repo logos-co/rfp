@@ -82,7 +82,7 @@ configuration, which requires its own assessment.
   interface.
 - **Open to competing deployments:** anyone can deploy the program as it is,
   with their own configuration, so that deployments can compete. This needs no
-  permission and no change to the program, especially once audited.
+  permission and no change to the program.
 - **Neutral:** no hardcoded authority holder and no hardcoded production
   parameter values; these are configuration choices of whoever initialises the
   instance.
@@ -148,6 +148,8 @@ build against, and how a change to its interface would be absorbed.
 5. Should the delivery include a liquidator bot built on the core module, as
    reference software that third parties may fork and run? Liquidation remains
    permissionless and does not depend on any particular bot operator.
+6. How is the security audit planned: its scope, its timing relative to the
+   milestones, the choice of auditor, and how it is budgeted?
 
 ## ✅ Technical Request
 
@@ -182,6 +184,9 @@ These are subject to changes as we progress with the RFP selection process.
     documentation states which, why, how it is done instead, and what that path
     records in public on-chain state.
 10. Every requirement in this section has at least one corresponding test.
+11. The program is security audited by an independent auditor, and the audit
+    report is published with the code. How the audit is planned is open to
+    discussion (see Open Question 6).
 
 ### Standard Deliverables
 
