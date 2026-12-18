@@ -77,11 +77,11 @@ its own assessment.
 
 - **Permissionless:** anyone can trigger a liquidation or bid, with no whitelist
   or special permission.
-- **Reusable:** independently configured instances integrate with any host CDP
-  protocol through a defined interface.
+- **Reusable:** integrates with any host CDP protocol through a defined
+  interface.
 - **Open to competing deployments:** anyone can deploy the program as it is,
   with their own configuration, so that deployments can compete. This needs no
-  permission and no change to the program.
+  permission and no change to the program, especially once audited.
 - **Neutral:** no hardcoded authority holder and no hardcoded production
   parameter values.
 - **Isolated:** concurrent auctions do not interfere, and a failing price feed
