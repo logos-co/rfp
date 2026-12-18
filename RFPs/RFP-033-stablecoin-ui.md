@@ -46,15 +46,15 @@ dependencies:
 
 ## 🧭 Overview
 
-Build the Logos mini-app for the reflexive stablecoin of
+Build the mini-app, delivered as a ui module, for the reflexive stablecoin of
 [RFP-013](./RFP-013-reflexive-stablecoin-protocol.md), in which a user opens a
 collateralised position, mints the stablecoin against it, monitors its health,
 adjusts it and closes it (delivered for the current LEZ testnet). The RFP-013
 program, core module and CLI provide the operations, the private account path,
-position discovery and recovery; this RFP covers the Logos ui module built on
-them. It serves first-time borrowers, active managers of many positions,
-privacy-first users, and CLI users who manage the same positions from both
-interfaces. Liquidation and auction screens belong to a separate UI RFP over
+position discovery and recovery; this RFP covers the ui module built on them. It
+serves first-time borrowers, active managers of many positions, privacy-first
+users, and CLI users who manage the same positions from both interfaces.
+Liquidation and auction screens belong to a separate UI RFP over
 [RFP-014](./RFP-014-liquidation-auction-engine.md). A team likely to succeed has
 shipped CDP or lending interfaces and built QML ui modules over core modules.
 
@@ -85,8 +85,8 @@ single static number leaves users unaware of how close they are to liquidation.
 
 - **Built on the RFP-013 core module:** position operations, discovery,
   previews, projections, the private account path and recovery come from that
-  module and are not reimplemented in the UI. All off-chain software is
-  delivered as Logos modules. A separate CLI is not a deliverable.
+  core module and are not reimplemented in the UI. All off-chain software is
+  delivered as core modules or ui modules. A separate CLI is not a deliverable.
 
 ### Platform Dependencies
 
@@ -189,14 +189,14 @@ These are subject to changes as we progress with the RFP selection process.
 These deliverables are usually expected from most RFP. Exact commitment will be
 reviewed in the last phase of the RFP selection process.
 
-01. A Logos mini-app QML GUI (Logos ui module) over the RFP-013 core module,
+01. A mini-app QML GUI, delivered as a ui module, over the RFP-013 core module,
     with local build instructions, downloadable assets, loadable in Logos
     Basecamp.
 02. The mini-app uses the same core module and wallet configuration as the
     RFP-013 CLI: positions created or changed through either are manageable
     through the other.
-03. All produced modules published in a catalogue of the team's own, built from
-    the
+03. All produced core modules and ui modules published in a catalogue of the
+    team's own, built from the
     [Logos module catalog template](https://github.com/logos-co/logos-modules-release-base)
     and released with
     [logos-modules-release-action](https://github.com/logos-co/logos-modules-release-action),
@@ -233,7 +233,7 @@ reviewed in the last phase of the RFP selection process.
 ## 👤 Recommended Team Profile
 
 - Interfaces for CDP, lending or other leveraged DeFi protocols
-- Qt, QML and C++: Logos ui module and core module integration
+- Qt, QML and C++: ui module and core module integration
 - Product design for financial risk (presenting liquidation risk, previews,
   confirmation flows)
 - Wallet integration and client-side transaction construction

@@ -184,13 +184,13 @@ These are subject to changes as we progress with the RFP selection process.
 These deliverables are usually expected from most RFP. Exact commitment will be
 reviewed in the last phase of the RFP selection process.
 
-01. A Logos core module with a contract API that contains the core business
-    logic, to enable other parties to build their own clients and interact with
-    the on-chain program. It runs headless in Logos Core.
-02. A Logos mini-app GUI with local build instructions, downloadable assets,
-    loadable in Logos Basecamp.
-03. All produced modules published in a catalogue, available for users to
-    install in Basecamp and `logosctl`.
+01. A core module with a contract API that contains the core business logic, to
+    enable other parties to build their own clients and interact with the
+    on-chain program. It runs headless in Logos Core.
+02. A mini-app GUI, delivered as a ui module, with local build instructions,
+    downloadable assets, loadable in Logos Basecamp.
+03. All produced core modules and ui modules published in a catalogue, available
+    for users to install in Basecamp and `logosctl`.
 04. A CLI using the Logos Core headless framework and the core module. It may
     have fewer features than the GUI mini-app but must support all essential
     operations (trigger liquidation, bid, settle, and the position and auction
@@ -229,7 +229,7 @@ reviewed in the last phase of the RFP selection process.
 - DeFi protocol design: liquidation systems, auction mechanisms, CDP protocols,
   reflexive stablecoins and synthetic assets
 - Oracle integration and price feed security
-- Qt, QML and C++ front-end development (Logos ui modules) for DeFi applications
+- Qt, QML and C++ front-end development (ui modules) for DeFi applications
 
 ## ⏱ Timeline Expectations
 
