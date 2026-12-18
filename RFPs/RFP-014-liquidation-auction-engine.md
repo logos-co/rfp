@@ -148,8 +148,10 @@ build against, and how a change to its interface would be absorbed.
 5. Should the delivery include a liquidator bot built on the core module, as
    reference software that third parties may fork and run? Liquidation remains
    permissionless and does not depend on any particular bot operator.
-6. How is the security audit planned: its scope, its timing relative to the
-   milestones, the choice of auditor, and how it is budgeted?
+6. How is the security audit planned: several arrangements are acceptable
+   regarding audit of the LEZ program, such as auditor selection. This should be
+   discussed during the selection process and catered for within the proposed
+   roadmap.
 
 ## ✅ Technical Request
 
