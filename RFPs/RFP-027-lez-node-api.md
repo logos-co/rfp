@@ -82,6 +82,40 @@ and this specification is designated for integration into them through their
 usual review and merge process. Once the API is implemented, its reference
 documentation supersedes this document for integrators.
 
+### Node module and wallet module
+
+Each Logos chain is served by two modules, as
+[Integrate Logos into your application](https://docs.logos.co/build-an-app#the-modules-you-integrate)
+shows:
+
+```mermaid
+flowchart LR
+    subgraph app["Runs where the keys are"]
+        LW["LEZ wallet"]
+        BW["Blockchain wallet"]
+    end
+    subgraph node["Runs locally or remotely"]
+        LN["LEZ node"]
+        BN["Blockchain node"]
+    end
+    LW -->|node API| LN
+    BW -->|node API| BN
+    LN -->|finalised LEZ state| BN
+    LN -.->|used if it acts as sequencer| BW
+    LN <-->|p2p| LP(("Other LEZ nodes"))
+    BN <-->|p2p| BP(("Other Blockchain nodes"))
+```
+
+The two LEZ modules differ as follows:
+
+|               | LEZ node module (this RFP)                                                                          | LEZ wallet module (the LEZ wallet API, RFP-028)                                                                                                                                                                                                                                                                                                      |
+| ------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Whose         | Nobody's: it is user agnostic and stores no key and no wallet information                           | One user's, or one service's                                                                                                                                                                                                                                                                                                                         |
+| Keys          | None                                                                                                | Holds the keys, and does everything that needs them: derivation, signing, proving, decryption                                                                                                                                                                                                                                                        |
+| Sync          | Runs continuously, following other LEZ nodes for transactions and the Logos Blockchain for blocks   | Does not follow the chain. It reads the latest state from a LEZ node when it needs it: public accounts and their history, transaction statuses, fees. The one thing it catches up on is encrypted notes: it fetches every note since its last sync and trial-decrypts each with its viewing keys, since the node cannot tell which notes are its own |
+| Where it runs | A server (in the cloud or at home), or a desktop, where it catches up at every start; not on mobile | Where the keys are: the user's device, including mobile, or a backend that needs a hot wallet                                                                                                                                                                                                                                                        |
+| Who calls it  | LEZ wallet modules, and services that read the chain: explorers, DeFi indexers, and the like        | Wallet UIs, and backends that need a hot wallet                                                                                                                                                                                                                                                                                                      |
+
 ### Assumptions
 
 The requirements rest on the assumptions below about where the LEZ node is
@@ -97,11 +131,11 @@ reopens the requirements that rest on it.
 Each Logos chain is served by a wallet module and a node module, and a wallet
 reaches its node only through the node API, which this RFP defines for LEZ.
 
-The wallet module holds keys, derives, signs, and proves, and runs where the
-keys are; everything on that side belongs to the LEZ wallet API, a separate
-component outside this RFP. The node module follows the chain, serves its state,
-and relays the transactions wallets produce. Today `lez_core` combines the LEZ
-wallet with a direct connection to a sequencer.
+The two modules differ as
+[Node module and wallet module](#node-module-and-wallet-module) sets out;
+everything on the wallet side belongs to the LEZ wallet API (RFP-028), a
+separate component outside this RFP. Today `lez_core` combines the LEZ wallet,
+holding its keys in its own process, with a direct connection to a sequencer.
 
 **Basis:** a wallet and the node it uses can run on separate devices, and be run
 by separate parties
