@@ -273,31 +273,32 @@ on it:** the module contract, module parity ([#94](#f-94)), access control and
 concurrent callers ([#104](#f-104) to [#108](#f-108)), and Supportability
 [#9](#sup-9) and [#10](#sup-10).
 
-#### A10. Each LEZ node follows one zone
+#### A10. A LEZ node follows the zones it is asked to follow
 
-Each LEZ node follows a single zone, the one its configuration names, and every
-function answers for that zone alone. A deployment that serves several zones
-runs a node for each.
+A LEZ node follows a set of zones, and an operator adds a zone to the set or
+removes one through the API while the node runs
+([Following zones](#following-zones)). Every function that answers about a
+zone's chain names the zone it answers for, and the functions that describe the
+node itself take none.
 
 The node's configuration names one channel today
 ([`lez/indexer/core/src/config.rs:37`](https://github.com/logos-blockchain/logos-execution-zone/blob/dcbd318f0f2ef601fc93e67e0dabc49895d811ef/lez/indexer/core/src/config.rs#L37)),
-and its store is namespaced by channel so that nodes for different zones can
-share a storage directory
+so following several is new, but its store is already namespaced by channel so
+that the stores of different zones can share a storage directory
 ([`lez/indexer/core/src/lib.rs:108-110`](https://github.com/logos-blockchain/logos-execution-zone/blob/dcbd318f0f2ef601fc93e67e0dabc49895d811ef/lez/indexer/core/src/lib.rs#L108-L110)).
 
-How this assumption fits Logos Core is unclear at this stage. Logos Core runs
-one instance of each kind of module, so in Basecamp today an application that
-supports several zones has to restart the LEZ node module to move from one zone
-to another. Running a node per zone would need Logos Core to run several
-instances of the node module, one per zone; otherwise one node serves several
-zones, and this assumption is invalidated. A clear plan for this is required
-(Supportability [#12](#sup-12)).
+This also settles how the node fits Logos Core, which runs one instance of each
+kind of module: an application that uses several zones asks the one node module
+to follow each of them, rather than restarting it to move from one zone to
+another or needing an instance per zone.
 
-**Basis:** the node's configuration and store today. **Rests on it:** the
-network identity ([#79](#f-79)), storage reset, which removes the store of one
-zone, by default the zone the node's settings name, and every read, none of
-which takes a zone. **If invalidated:** every read takes the zone it answers
-for, and the network identity lists the zones the node follows.
+**Basis:** the direction taken for the node module, and the per-channel store.
+**Rests on it:** the zone a request names ([#114](#f-114)), following and
+unfollowing a zone ([#109](#f-109) to [#113](#f-113)), the zones the network
+identity lists ([#79](#f-79)), and the end of a subscription whose zone is
+unfollowed. **If invalidated:** a node follows the one zone its settings name,
+no request names a zone, and an application that uses several zones needs an
+instance of the node module per zone, or a restart to move between them.
 
 #### A11. The LEZ wallet module holds the keys
 
@@ -676,8 +677,8 @@ category, or any single function in it, to the callers it chooses
   metrics or diagnostics the module exposes. They change nothing, and a deployer
   grants them to its own monitoring.
 - **Administrative**: functions that change how the node runs: starting it, with
-  new settings among them, stopping it, and resetting its storage. They are for
-  the node's operator alone.
+  new settings among them, stopping it, and choosing the zones it follows. They
+  are for the node's operator alone.
 
 **Operations and administrative functions are closed unless granted.** Under the
 Logos Core specification the runtime denies what no policy allows, and
@@ -788,9 +789,9 @@ What this RFP leaves for the LEZ and Logos Core maintainers to settle:
 
 - **Two transactions can share a hash** ([#4](#f-4)): which of options A to D
   resolves it.
-- **Several zones, one module instance**
-  ([A10](#a10-each-lez-node-follows-one-zone), Supportability [#12](#sup-12)):
-  one node module instance per zone, or one node serving several zones.
+- **Following several zones** ([open question](#open-following-zones)): how the
+  node's bounds and settings apply across the zones it follows, and how the
+  zones it follows relate to the peer zones it reads.
 - **A dependency needed in one mode**
   ([A2](#a2-a-sequencer-is-a-lez-node-in-sequencer-mode)): whether Logos Core's
   optional dependencies can load the Logos Blockchain wallet module for
@@ -875,7 +876,8 @@ reaches another document's types only through one
 ([`spec-module-interface.md:108-121`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-interface.md#L108-L121)).
 Every method is a pair of maps, `lez_node.<method>_request` and
 `lez_node.<method>_response`, and every event a `lez_node.<name>_event` map. The
-rules below are shared by them.
+rules below are shared by them. Every request of a method that answers about a
+zone's chain opens with the `zone` it answers for ([#114](#f-114)).
 
 ```cddl
 ; -- metadata --
@@ -936,7 +938,7 @@ lez_node.cursor = bstr .size (1..256)
 lez_node.subscription_id = bstr .size 16
 
 lez_node.subscription_end = {
-    reason: "unsubscribed" / "consumer_lagging",
+    reason: "unsubscribed" / "consumer_lagging" / "zone_unfollowed",
     ? last_delivered: lez_node.block_ref,
 }
 
@@ -1223,6 +1225,7 @@ The read that says what a transaction did to balances
 
 ```cddl
 lez_node.query_transaction_request = {
+    zone: lez_node.zone_id,
     transaction_hash: lez_node.hash,
 }
 
@@ -1476,6 +1479,7 @@ approach.
 
 ```cddl
 lez_node.query_transaction_receipt_request = {
+    zone: lez_node.zone_id,
     transaction_hash: lez_node.hash,
 }
 
@@ -1510,6 +1514,7 @@ applied, and the gas, base fee, tip, and refund it was charged.
 
 ```cddl
 lez_node.query_events_request = {
+    zone: lez_node.zone_id,
     from_block: lez_node.block_id,
     ? to_block: lez_node.block_id,
     ? program_account_id: lez_node.account_id,
@@ -1610,6 +1615,7 @@ caller chooses ([#93](#f-93)).
 
 ```cddl
 lez_node.query_account_request = {
+    zone: lez_node.zone_id,
     account_id: lez_node.account_id,
     ? bedrock_status: lez_node.bedrock_status,
 }
@@ -1636,6 +1642,7 @@ nonce, and one actor state per program holding state on the account.
 
 ```cddl
 lez_node.query_account_view_request = {
+    zone: lez_node.zone_id,
     account_id: lez_node.account_id,
     program_account_id: lez_node.account_id,
     ? block_id: lez_node.block_id,
@@ -1672,6 +1679,7 @@ to a block.
 
 ```cddl
 lez_node.query_account_summary_request = {
+    zone: lez_node.zone_id,
     account_id: lez_node.account_id,
     ? bedrock_status: lez_node.bedrock_status,
 }
@@ -1713,6 +1721,7 @@ rather than its bytes.
 
 ```cddl
 lez_node.query_balances_request = {
+    zone: lez_node.zone_id,
     account_id: lez_node.account_id,
     ? bedrock_status: lez_node.bedrock_status,
 }
@@ -1763,6 +1772,7 @@ balance in each token a builtin token program issues.
 
 ```cddl
 lez_node.query_account_at_block_request = {
+    zone: lez_node.zone_id,
     account_id: lez_node.account_id,
     block_id: lez_node.block_id,
     ? bedrock_status: lez_node.bedrock_status,
@@ -1793,6 +1803,7 @@ Returns the account record as it stood at a given block, rather than at the tip.
 
 ```cddl
 lez_node.query_accounts_request = {
+    zone: lez_node.zone_id,
     account_ids: [* lez_node.account_id],
     shape: lez_node.batch_shape,
     ? block_id: lez_node.block_id,
@@ -1863,6 +1874,7 @@ and the node holds the data in its own state
 
 ```cddl
 lez_node.query_publications_request = {
+    zone: lez_node.zone_id,
     from_position: lez_node.commitment_position,
     limit: lez_node.limit,
 }
@@ -1894,6 +1906,7 @@ Returns a page of publications in commitment-set order, from a given position.
 
 ```cddl
 lez_node.query_recovery_binding_request = {
+    zone: lez_node.zone_id,
     address: lez_node.account_id,
     ? bedrock_status: lez_node.bedrock_status,
 }
@@ -1940,6 +1953,7 @@ encrypted note, account state updates included. Scanning it is the wallet's.
 ```cddl
 ; `from` is the last block the caller processed
 lez_node.query_private_notes_request = {
+    zone: lez_node.zone_id,
     from: lez_node.resume_from,
     limit: lez_node.limit,
 }
@@ -1988,6 +2002,7 @@ carries with the public values needed to decrypt and check it.
 
 ```cddl
 lez_node.subscribe_to_private_notes_request = {
+    zone: lez_node.zone_id,
     subscription: lez_node.subscription_id,
     ? from: lez_node.resume_from,
 }
@@ -2067,6 +2082,7 @@ is this call with one message position and no commitment.
 
 ```cddl
 lez_node.query_commitment_proofs_request = {
+    zone: lez_node.zone_id,
     commitments: [* lez_node.commitment],
     message_positions: [* lez_node.commitment_position],
     ? bedrock_status: lez_node.bedrock_status,
@@ -2129,6 +2145,7 @@ Answering how far a transaction has progressed and whether it succeeded
 
 ```cddl
 lez_node.query_transaction_status_request = {
+    zone: lez_node.zone_id,
     transaction_hash: lez_node.hash,
 }
 
@@ -2239,7 +2256,9 @@ and why it stopped if it has
 ([Appendix: Blockchain API and SDK Ecosystem, section 1.2](../appendix/blockchain-api-sdk-ecosystem.md#12-health-and-sync-status-check)).
 
 ```cddl
-lez_node.query_status_request = {}
+lez_node.query_status_request = {
+    zone: lez_node.zone_id,
+}
 
 lez_node.query_status_response = {
     sync: lez_node.sync_state,
@@ -2404,6 +2423,7 @@ constructs, signs, or executes a transaction.
 
 ```cddl
 lez_node.submit_transaction_request = {
+    zone: lez_node.zone_id,
     transaction: lez_node.encoded_transaction,
 }
 
@@ -2545,6 +2565,7 @@ a block
 
 ```cddl
 lez_node.query_mempool_digests_request = {
+    zone: lez_node.zone_id,
     ? cursor: lez_node.cursor,
     limit: lez_node.limit,
 }
@@ -2663,6 +2684,7 @@ Pushing new blocks and events to a consumer instead of making it poll
 
 ```cddl
 lez_node.subscribe_to_finalized_blocks_request = {
+    zone: lez_node.zone_id,
     subscription: lez_node.subscription_id,
     ? from: lez_node.resume_from,
 }
@@ -2702,6 +2724,7 @@ resuming from a position the consumer already processed.
 
 ```cddl
 lez_node.subscribe_to_head_request = {
+    zone: lez_node.zone_id,
     subscription: lez_node.subscription_id,
     ? from: lez_node.resume_from,
 }
@@ -2806,6 +2829,7 @@ Cancels a registered subscription and releases the resources it holds.
 
 ```cddl
 lez_node.subscribe_to_events_request = {
+    zone: lez_node.zone_id,
     subscription: lez_node.subscription_id,
     filter: lez_node.event_filter,
     ? from: lez_node.resume_from,
@@ -2871,6 +2895,7 @@ and
 
 ```cddl
 lez_node.query_transactions_by_account_request = {
+    zone: lez_node.zone_id,
     account_id: lez_node.account_id,
     ? cursor: lez_node.cursor,
     limit: lez_node.limit,
@@ -2923,6 +2948,7 @@ per-account index.
 
 ```cddl
 lez_node.query_blocks_request = {
+    zone: lez_node.zone_id,
     ? from: lez_node.block_id,
     limit: lez_node.limit,
     order: lez_node.order,
@@ -3031,6 +3057,7 @@ and
 
 ```cddl
 lez_node.query_block_request = {
+    zone: lez_node.zone_id,
     block_id: lez_node.block_id,
 }
 
@@ -3082,6 +3109,7 @@ and its bedrock status.
 
 ```cddl
 lez_node.query_block_by_hash_request = {
+    zone: lez_node.zone_id,
     hash: lez_node.hash,
 }
 
@@ -3101,7 +3129,9 @@ store already holds the hash as a secondary index onto the height
     block carries. **[Ready]**
 
 ```cddl
-lez_node.query_last_block_request = {}
+lez_node.query_last_block_request = {
+    zone: lez_node.zone_id,
+}
 
 ; `block_id` is omitted while the final chain is empty
 lez_node.query_last_block_response = {
@@ -3118,7 +3148,9 @@ Returns the identifier of the node's last finalised block.
     **[Ready]**
 
 ```cddl
-lez_node.query_chain_tip_request = {}
+lez_node.query_chain_tip_request = {
+    zone: lez_node.zone_id,
+}
 
 lez_node.query_chain_tip_response = {
     ? head: lez_node.tip,
@@ -3147,7 +3179,7 @@ resolve.
 
 ##### Network identity
 
-Which zone and which network the node follows
+Which zones and which network the node follows
 ([Appendix: Blockchain API and SDK Ecosystem, section 1.3](../appendix/blockchain-api-sdk-ecosystem.md#13-identify-the-network-or-chain)).
 
 - **Ethereum**: `eth_chainId`, added because a client could otherwise connect to
@@ -3160,28 +3192,33 @@ Which zone and which network the node follows
 lez_node.query_network_identity_request = {}
 
 lez_node.query_network_identity_response = {
-    ; the Logos Blockchain (Bedrock) channel identifier
-    zone: lez_node.zone_id,
     ; the Logos Blockchain (Bedrock) chain identifier from its genesis
     ; inscription
     ? bedrock_chain_id: tstr .size (1..255),
-    ; the chain identifier as per CAIP-2 (Chain identifiers and CAIP)
-    ? chain_id: lez_node.chain_id,
+    zones: [* lez_node.followed_zone],
 } / {
     error: lez_node.error,
 }
+
+lez_node.followed_zone = {
+    ; the Logos Blockchain (Bedrock) channel identifier
+    zone: lez_node.zone_id,
+    ; the chain identifier as per CAIP-2 (Chain identifiers and CAIP)
+    ? chain_id: lez_node.chain_id,
+}
 ```
 
-Returns what the node is following: which zone, which Logos Blockchain chain
-that zone settles to, and the chain identifier as per CAIP-2.
+Returns what the node is following: which Logos Blockchain chain, and which
+zones settling to it, each with its chain identifier as per CAIP-2.
 
-79. <a id="f-79"></a>The call MUST return the zone identifier the node is
-    following, so an application can confirm which zone it is connected to. The
-    node's channel configuration already holds it
+79. <a id="f-79"></a>The call MUST return the identifier of every zone the node
+    follows ([#109](#f-109)), so an application can confirm the zone it uses is
+    among them. The node's channel configuration already holds the one zone it
+    follows today
     ([`lez/indexer/core/src/config.rs:37`](https://github.com/logos-blockchain/logos-execution-zone/blob/dcbd318f0f2ef601fc93e67e0dabc49895d811ef/lez/indexer/core/src/config.rs#L37)).
-    **[Ready, not exposed]**
+    **[Ready, not exposed]**; the list is **[New]**.
 80. <a id="f-80"></a>The same call MUST return the chain identifier of the Logos
-    Blockchain the zone settles to. A zone identifier alone does not distinguish
+    Blockchain the zones settle to. A zone identifier alone does not distinguish
     the same zone running against different L1 networks, which is the case an
     integrator connecting to the wrong network hits first, and the two are
     answered together so a caller cannot check one and assume the other.
@@ -3199,11 +3236,12 @@ that zone settles to, and the chain identifier as per CAIP-2.
     **[New]**
 82. <a id="f-82"></a>Where the chain identifier cannot be obtained, because the
     L1 node is unreachable, the call MUST omit `bedrock_chain_id` and `chain_id`
-    rather than return a placeholder, and MUST omit them in no other case, so a
-    caller reads their absence as an unreachable L1. **[New]**
-83. <a id="f-83"></a>The call MUST also return `chain_id`, the chain identifier
-    as per CAIP-2, derived from the L1 chain identifier of [#81](#f-81) and the
-    zone identifier of [#79](#f-79) as
+    rather than return a placeholder, `chain_id` for every zone, and MUST omit
+    them in no other case, so a caller reads their absence as an unreachable L1.
+    **[New]**
+83. <a id="f-83"></a>The call MUST also return, for each zone, `chain_id`, the
+    chain identifier as per CAIP-2, derived from the L1 chain identifier of
+    [#81](#f-81) and the zone identifier of [#79](#f-79) as
     [Chain identifiers and CAIP](#chain-identifiers-and-caip) defines it, so a
     wallet that names chains in CAIP-2 form has a reference for this chain that
     commits to both. It MUST be absent exactly when the L1 chain identifier is
@@ -3220,6 +3258,7 @@ and proves a transaction.
 
 ```cddl
 lez_node.query_chain_parameters_request = {
+    zone: lez_node.zone_id,
     ? bedrock_status: lez_node.bedrock_status,
 }
 
@@ -3258,6 +3297,7 @@ The fee market a transaction is priced against.
 
 ```cddl
 lez_node.query_fee_state_request = {
+    zone: lez_node.zone_id,
     ? bedrock_status: lez_node.bedrock_status,
 }
 
@@ -3326,7 +3366,9 @@ How far back the node can answer
 - **Cosmos**: `earliest_block_height`, likewise.
 
 ```cddl
-lez_node.query_retention_floor_request = {}
+lez_node.query_retention_floor_request = {
+    zone: lez_node.zone_id,
+}
 
 ; `scopes` lists any data kept further back than the two floors
 lez_node.query_retention_floor_response = {
@@ -3695,8 +3737,8 @@ lez_node.network_name = tstr .size (1..64)
 ; response; these are the settings this RFP itself requires, and the contract
 ; lists the full set (#103)
 lez_node.node_settings = {
-    ? zone: lez_node.zone_id,
-    ? sequencer: bool,
+    ; present in sequencer mode: the zone the node sequences, which it follows
+    ? sequencer_zone: lez_node.zone_id,
     ? storage_dir: tstr .size (1..4096),
     ? mempool_max_size: uint64,
     ? mempool_expiry_seconds: uint64,
@@ -3751,21 +3793,6 @@ lez_node.query_settings_response = {
 
 Returns the settings the node runs with, or those its next start would use.
 
-```cddl
-lez_node.reset_storage_request = {
-    ? zone: lez_node.zone_id,
-}
-
-lez_node.reset_storage_response = {
-    result: "reset",
-} / {
-    error: lez_node.error,
-}
-```
-
-Stops the node and deletes the store of a zone, by default the zone its settings
-name, without restarting it. Exposed by the node module only.
-
 098. <a id="f-98"></a>`start_node` MUST start the node when called with no
      arguments, with the settings it last started with or, on its first start,
      the defaults. A caller MAY name a network, whose shipped settings replace
@@ -3796,16 +3823,16 @@ name, without restarting it. Exposed by the node module only.
      call on a running node that names no network and passes no settings MUST
      report `already_running`. One that names a network or passes settings
      differing from those in force MUST fail with an error of its own and MUST
-     NOT change the node, so no caller believes the node is on a network or zone
-     it is not on. Changing a setting MUST take stopping the node and starting
-     it with the new value. **[New]**
+     NOT change the node, so no caller believes the node is on a network it is
+     not on. Changing a setting MUST take stopping the node and starting it with
+     the new value. **[New]**
 102. <a id="f-102"></a>`query_settings` MUST return the network and every
      setting in force, each with the value it resolved to, or, while the node is
      stopped, those its next start without arguments would use, as the storage
      module's `nodeConfig` returns its configuration with its network expanded.
      **[New]**
-103. <a id="f-103"></a>The operator settings this RFP requires, the zone
-     ([Assumption A10](#a10-each-lez-node-follows-one-zone)), sequencer mode
+103. <a id="f-103"></a>The operator settings this RFP requires, sequencer mode
+     and the zone the node sequences
      ([Assumption A2](#a2-a-sequencer-is-a-lez-node-in-sequencer-mode)), the
      mempool bounds ([#52](#f-52)), call logging and whether it records caller
      identities ([#92](#f-92)), the ceiling on retained history (Reliability
@@ -3852,10 +3879,11 @@ Where today's Logos Core falls short of that, the requirement says so.
      `query_settings` ([#102](#f-102)), and any function the module exposes that
      reports how the node runs in more detail than its status does, such as
      `query_metrics` ([#91](#f-91)). The administrative category holds
-     `start_node`, `stop_node`, `reset_storage`, and any other function the
-     module exposes that changes how the node runs. The operations and the
-     administrative functions SHOULD each be exposed as an interface contract of
-     their own, in a document the module schema names in `_implements`
+     `start_node`, `stop_node`, `follow_zone`, `unfollow_zone`, and any other
+     function the module exposes that changes how the node runs. The operations
+     and the administrative functions SHOULD each be exposed as an interface
+     contract of their own, in a document the module schema names in
+     `_implements`
      ([`spec-module-interface.md:160-179`](https://github.com/logos-co/logos-lips/blob/6cac8335af8cea0e5d4e2f9ccb2e584c5b27a7c2/docs/logos-core/raw/spec-module-interface.md#L160-L179)),
      so a deployer grants a category as a whole, as the specification requires
      of a separately visible subset of a contract
@@ -3907,6 +3935,88 @@ Where today's Logos Core falls short of that, the requirement says so.
      one call at a time today. A cursor issued to one caller MUST NOT be
      advanced or invalidated by another caller's calls. **[New]**
 
+##### Following zones
+
+Adding a zone to those the node follows, and removing one, while it runs
+([Assumption A10](#a10-a-lez-node-follows-the-zones-it-is-asked-to-follow)).
+
+- **Polkadot**: the smoldot light client follows several chains at once, each
+  added with `addChain` and removed with `remove`, which ends that chain's
+  requests and subscriptions while the others go on, as unfollowing a zone ends
+  its subscriptions here.
+- **Avalanche**: a node serves several chains, each tracked subnet named by
+  `track-subnets` and each chain's API reached under its own identifier, and
+  `info.isBootstrapped` takes the chain it reports on, as a zone's status here
+  is read per zone.
+
+```cddl
+lez_node.follow_zone_request = {
+    zone: lez_node.zone_id,
+}
+
+lez_node.follow_zone_response = {
+    result: "following" / "already_following",
+} / {
+    error: lez_node.error,
+}
+
+lez_node.unfollow_zone_request = {
+    zone: lez_node.zone_id,
+    ? delete_store: bool,
+}
+
+lez_node.unfollow_zone_response = {
+    result: "unfollowed" / "not_following",
+} / {
+    error: lez_node.error,
+}
+```
+
+Starts following a zone, and stops following one, optionally deleting its store.
+
+109. <a id="f-109"></a>The API MUST let a caller add a zone to those the node
+     follows (`follow_zone`) and remove one (`unfollow_zone`) while the node
+     runs, without restarting it and without interrupting the other zones it
+     follows. Following a zone already followed MUST report `already_following`,
+     and unfollowing one not followed `not_following`, each changing nothing.
+     The node follows the one channel its configuration names today
+     ([`lez/indexer/core/src/config.rs:37`](https://github.com/logos-blockchain/logos-execution-zone/blob/dcbd318f0f2ef601fc93e67e0dabc49895d811ef/lez/indexer/core/src/config.rs#L37)).
+     **[New]**
+110. <a id="f-110"></a>The node MUST read a zone it starts following from the
+     zone's first block, and the zone's status ([#44](#f-44)) MUST report it
+     syncing until it reaches the head; meanwhile a read naming the zone MUST be
+     answered as the lagging case ([#97](#f-97)). A zone whose store the node
+     kept ([#112](#f-112)) MUST resume from where the store ends. **[New]**
+111. <a id="f-111"></a>The set of zones the node follows MUST survive a restart:
+     the node MUST follow on start the zones it followed when it stopped, or, on
+     its first start, those the settings of its network name ([#100](#f-100)).
+     **[New]**
+112. <a id="f-112"></a>Unfollowing a zone MUST end every subscription on it with
+     `zone_unfollowed` and the last position delivered, as [#58](#f-58) ends one
+     for a lagging consumer, and MUST keep the zone's store unless the caller
+     passes `delete_store`, so following it again resumes where it stopped. A
+     deleted store is not recoverable, and the node follows the zone from its
+     first block if it is followed again. In sequencer mode the node MUST refuse
+     to unfollow the zone it sequences, with an error of its own. **[New]**
+113. <a id="f-113"></a>A request naming a zone the node does not follow MUST
+     fail with an error of its own, distinct from a record not found
+     ([#95](#f-95)), which the caller does not retry against this node unless it
+     is asked to follow the zone. **[New]**
+114. <a id="f-114"></a>Every request of a function that answers about a zone's
+     chain MUST name the zone it answers for: each read, subscription, and
+     submission. The functions that describe or run the node itself, its
+     version, network identity, peers, peer count, metrics, settings, starting
+     and stopping, and cancelling a subscription, MUST NOT; following and
+     unfollowing name the zone they act on. **[New]**
+
+<a id="open-following-zones"></a>**Open question: following several zones.** The
+node's bounds and settings are written for one zone: the mempool bounds
+([#52](#f-52)), the ceiling on retained history (Reliability [#7](#rel-7)), and
+the event filter ([#13](#f-13)). Does each apply per zone or across every zone
+the node follows? And how do the zones it follows relate to the peer zones it
+reads to verify cross-zone messages ([#44](#f-44))? Does following a zone mean
+reading its peer zones too, and is a peer zone the node reads one it follows?
+
 #### Usability
 
 01. <a id="use-1"></a>The delivery MUST include the LEZ node module and its CDDL
@@ -3926,8 +4036,10 @@ Where today's Logos Core falls short of that, the requirement says so.
     count, read the chain parameters and the fee market, list the mempool, list
     publications, and walk the encrypted notes of a block range. Every
     invocation of a read that takes a Bedrock status ([#93](#f-93)) MUST show
-    the status passed. The documentation MUST state how a caller passes and
-    reads back the contract's byte values, such as account identifiers and
+    the status passed, every invocation of a function that names a zone
+    ([#114](#f-114)) the zone named, and the documentation MUST show a zone
+    followed and unfollowed. The documentation MUST state how a caller passes
+    and reads back the contract's byte values, such as account identifiers and
     hashes, and how to convert them from and to the text forms LEZ tools print,
     and MUST show a paginated listing walked to its end. For each subscription
     it MUST show how to open it, follow its events, and cancel it from
@@ -4120,10 +4232,11 @@ module" below means the LEZ node module together with its contract.
     reading state, tracking deposits, and confirming transactions.
 08. <a id="sup-8"></a>The delivery MUST include an operator guide in repo for
     running the node through `logosctl`: installing and loading the module;
-    starting, stopping, and resetting the node; reading its status, mode, peers,
-    and settings; following the chain; granting callers through the daemon's
-    access policy; and reaching a daemon on another host. The guide MUST state
-    which callers can start, stop, and reset the node when it is driven from
+    starting and stopping the node, and following, unfollowing, and deleting the
+    store of a zone; reading its status, mode, peers, and settings; following
+    the chain; granting callers through the daemon's access policy; and reaching
+    a daemon on another host. The guide MUST state which callers can start and
+    stop the node, and follow and unfollow a zone, when it is driven from
     `logosctl`.
 09. <a id="sup-9"></a>The delivery MUST include a get started guide that takes a
     developer from an empty repository to a working Logos Core module calling
@@ -4146,12 +4259,11 @@ module" below means the LEZ node module together with its contract.
     considered, the option chosen, and the rationale and trade-offs. The log
     MUST be updated as decisions are made and MUST be current at each milestone
     delivery.
-12. <a id="sup-12"></a>The delivery MUST include a plan, agreed with the Logos
-    Core maintainers and recorded in the design decision log, for how an
-    application uses several zones while Logos Core runs one instance of each
-    kind of module: whether through several instances of the node module, one
-    per zone, or through one node serving several zones, and what an application
-    sees, and for how long, when it moves between zones.
+12. <a id="sup-12"></a>The design decision log MUST record how the node follows
+    several zones: how each bound and setting of
+    [the open question](#open-following-zones) applies across them, how the
+    zones it follows relate to the peer zones it reads, and what an application
+    sees, and for how long, while a zone it has just added catches up.
 
 #### + Privacy
 
@@ -4287,15 +4399,22 @@ the Logos Core items are listed so the work can be planned around them.
   ([`lez/sequencer/actors/gossip/src/actor.rs:338-340`](https://github.com/logos-blockchain/logos-execution-zone/blob/dcbd318f0f2ef601fc93e67e0dabc49895d811ef/lez/sequencer/actors/gossip/src/actor.rs#L338-L340)).
   The read-only sequencer the wallet embeds is the nearest thing
   ([`lez/core_ffi/src/sequencer/service.rs`](https://github.com/logos-blockchain/logos-execution-zone/blob/dcbd318f0f2ef601fc93e67e0dabc49895d811ef/lez/core_ffi/src/sequencer/service.rs)).
+
 - **One node in both modes.** The node and the sequencer run as separate
   services today, and the sequencer's mempool is only pushed to
   ([`lez/mempool/src/lib.rs:66-92`](https://github.com/logos-blockchain/logos-execution-zone/blob/dcbd318f0f2ef601fc93e67e0dabc49895d811ef/lez/mempool/src/lib.rs#L66-L92)).
+
 - **The head.** The node reads blocks only once final and cannot undo one
   ([`lez/chain_state/src/zone_indexer.rs:54-86`](https://github.com/logos-blockchain/logos-execution-zone/blob/dcbd318f0f2ef601fc93e67e0dabc49895d811ef/lez/chain_state/src/zone_indexer.rs#L54-L86)).
   Reads at the head ([#93](#f-93)), the head subscription ([#57](#f-57)), and
   statuses short of `finalized` ([#40](#f-40)) need it to follow the L1 tip and
   handle a replaced head, as the sequencer does
   ([`lez/chain_state/src/chain.rs:1-3`](https://github.com/logos-blockchain/logos-execution-zone/blob/dcbd318f0f2ef601fc93e67e0dabc49895d811ef/lez/chain_state/src/chain.rs#L1-L3)).
+
+- **Several zones.** The node follows the one channel its configuration names
+  ([`lez/indexer/core/src/config.rs:37`](https://github.com/logos-blockchain/logos-execution-zone/blob/dcbd318f0f2ef601fc93e67e0dabc49895d811ef/lez/indexer/core/src/config.rs#L37)).
+  Following several, and adding and removing one while it runs (Functionality
+  [#109](#f-109) to [#114](#f-114)), is new.
 
 **Logos Core**
 
@@ -4304,9 +4423,6 @@ the Logos Core items are listed so the work can be planned around them.
   implemented: modules publish LIDL contracts with JSON values today. The
   contract, its run-time schema, generated clients, and invocation-scoped events
   wait on it.
-- **One instance per module**
-  ([Assumption A10](#a10-each-lez-node-follows-one-zone), Supportability
-  [#12](#sup-12)).
 - **A dependency needed in one mode**, the Logos Blockchain wallet module in
   sequencer mode
   ([Assumption A2](#a2-a-sequencer-is-a-lez-node-in-sequencer-mode)).
