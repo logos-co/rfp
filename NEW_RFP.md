@@ -1,6 +1,31 @@
 # How to add a new RFP
 
-1. Create a new file in `rfps/` named `RFP-###-short-title.md` based on
+The RFP process goes through several stages. See
+[How the Process Works](/README.md#how-the-process-works). Note that the RFP
+format has changed, and detailed specifications are **not** expected anymore.
+
+A published RFP changes over time as technical expertise is acquired and the
+design is refined. This involves two main versions of a published RFP:
+
+- **RFP outline:** Define the required software broadly, with its approximate
+  size and some desired properties. Fill in the Overview, Why This Matters, and
+  Desired Properties sections of the template only. Do not write a detailed
+  specification, and refrain from providing a protocol design. Work with the
+  relevant stakeholders to produce the definition.
+- **RFP requirements:** After further exploration in the domain, update the RFP
+  with the "final" requirements: Open Questions, Design Challenges, Design
+  Decisions, specific Technical Request and Constraints, and desired properties.
+
+Note that **RFP requirements** do not need to be specs or a protocol. The
+requirements are here to constrain the solution to fit with our desire and align
+with Logos principles, technology stack and business requirements.
+
+Roadmap, pricing, and timeline from applicants are shared privately and never
+added to the repository. Applicants are expected to share them **after** the RFP
+requirements are defined, **and** if they were selected to continue the
+discussion.
+
+1. Create a new file in `RFPs/` named `RFP-###-short-title.md` based on
    [this template : RFP-000](/RFPs/RFP-000-template.md)
 2. Include YAML frontmatter at the top like:
 
@@ -40,3 +65,5 @@ for traceability.
    e.g. `- "RFP-021 — Your Title"`. This drives the per-RFP label that proposal
    issues are tagged with (used for proposal counts in the BI dashboard).
 5. Create a Pull Request and wait for review by the Logos EcoDev team
+6. When the RFP requirements are defined, open a second PR that updates the RFP
+   with them (see above)
