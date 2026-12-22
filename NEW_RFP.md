@@ -13,7 +13,7 @@ design is refined. This involves two main versions of a published RFP:
   specification, and refrain from providing a protocol design. Work with the
   relevant stakeholders to produce the definition.
 - **RFP requirements:** After further exploration in the domain, update the RFP
-  with the "final" requirements: Open Questions, Identified Risks, Design
+  with the "final" requirements: Open Questions, Design Challenges, Design
   Decisions, specific Technical Request and Constraints, and desired properties.
 
 Note that **RFP requirements** do not need to be specs or a protocol. The

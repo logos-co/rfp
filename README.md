@@ -81,7 +81,7 @@ to continue. Every applicant goes through the same initial screening.
 
 4. **RFP requirements.** From the interviews and further exploration of the
    domain, the RFP is updated with the "final" requirements: open questions,
-   identified risks, design decisions, desired properties, and specific
+   design challenges, design decisions, desired properties, and specific
    technical requests and constraints, such as trust assumptions, privacy, and
    architecture. This is posted publicly on the RFP. The requirements are not a
    specification or a protocol: they constrain the solution so that it fits

@@ -121,11 +121,11 @@ requirements. Cross-reference them where relevant, e.g. "see Open Question 1".
 Applicants are expected to give their approach and position on each open
 question in their roadmap.
 
-## ⚠️ Identified Risks
+## 🧗 Design Challenges
 
-Any risk that has been identified, so that applicants can provide steps to
-address or mitigate it. Write each as a bold-labelled bullet, e.g.
-`- **Label:** risk`.
+Technical design challenges the applicant is expected to consider and address in
+their proposal. Write each as a bold-labelled bullet, e.g.
+`- **Label:** challenge`.
 
 ## ✅ Technical Request
 
