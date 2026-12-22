@@ -11,7 +11,8 @@ body:
       label: RFP ID
       description: Which RFP are you expressing interest in? Pick the matching RFP.
       options:
-        - "None — no RFPs are open for proposals right now"
+        - "RFP-014 — Liquidation & Auction Engine"
+        - "RFP-033 — Reflexive Stablecoin Position Management UI"
     validations:
       required: true
 
