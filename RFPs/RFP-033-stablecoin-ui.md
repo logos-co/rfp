@@ -11,9 +11,9 @@ dependencies:
 
 # RFP-033 — Reflexive Stablecoin Position Management UI
 
-> **Combined interest.** Teams expressing interest in both this RFP and the
-> separate liquidation and auction UI RFP over
-> [RFP-014](./RFP-014-liquidation-auction-engine.md) will be prioritised.
+> **Combined interest.** Teams expressing interest in both this RFP and
+> [RFP-014](./RFP-014-liquidation-auction-engine.md), which includes the
+> liquidation and auction mini-app, will be prioritised.
 
 > **Note.** This document describes an outcome that may benefit the Logos
 > ecosystem. It is a proposal rather than an instruction. Its requirements
@@ -54,7 +54,7 @@ for that program provides the operations, the private account path, position
 discovery and recovery; this RFP covers the ui module built on it. It serves
 first-time borrowers, active managers of many positions, privacy-first users,
 and CLI users who manage the same positions from both interfaces. Liquidation
-and auction screens belong to a separate UI RFP over
+and auction screens belong to the mini-app of
 [RFP-014](./RFP-014-liquidation-auction-engine.md). A team likely to succeed has
 shipped CDP or lending interfaces and built QML ui modules over core modules.
 
@@ -118,10 +118,8 @@ absorbed.
    (collateral, debt and ratio over time) and protocol history (market price,
    redemption price, redemption rate)? If so, how is that history collected and
    kept without such a service?
-4. Should this mini-app interact with the RFP-014 liquidation and auction UI? Or
-   is there information a user should access directly from this mini-app through
-   the RFP-014 core module, such as what was seized from a liquidated position,
-   the debt cleared, and anything returned?
+4. Should this mini-app link to the RFP-014 liquidation and auction mini-app,
+   for example to follow the auction of a liquidated position's collateral?
 5. Should the mini-app notify the user, while running, when a position crosses
    the warning margin? Does the core module already provide adequate automated
    actions in response? From a UI perspective, what approval needs to be in
@@ -134,26 +132,25 @@ absorbed.
    provide every function this RFP requires or desires? If not, which are
    missing, and what is the delivery impact?
 
-## ⚠️ Identified Risks
+## 🧗 Design Challenges
 
-- **Centralised data collection:** some information users need for their
+- **Data without a centralised service:** some information users need for their
   decisions, such as history, may require long-lasting or large-scale data
   collection, which other DeFi ecosystems usually get from centralised indexers.
-  Relying on such a service would mean users could no longer depend only on
-  their own configured node, and would expose their queries to a third party.
-- **Upstream compatibility and schedule:** final acceptance depends on versions
-  of the RFP-013 program and of the core module the proposal builds against,
-  delivered for the current LEZ testnet. Proposals identify their interface
-  assumptions and how breaking changes would affect scope and schedule.
-- **Usage from private accounts:** time-sensitive operations, such as adding
-  collateral or repaying debt when a position nears the minimum ratio, may not
-  complete in time from a private account because of client-side proving time.
-  Alternative mechanisms, such as performing the operation from an ephemeral
-  public account, may be needed and record more information in public on-chain
-  state. Proposals describe any such mechanism, what it records in public
-  on-chain state, and how the trade-off is shown to the user, who chooses the
-  path. Timing and amounts of operations remain public and may still be
-  correlated.
+  The design needs to provide it while users rely only on their own configured
+  node, without exposing their queries to a third party.
+- **Upstream compatibility:** the mini-app builds on versions of the RFP-013
+  program and of a core module delivered for the current LEZ testnet, which may
+  change. Proposals identify their interface assumptions and how breaking
+  changes would affect scope and schedule.
+- **Time-sensitive operations from private accounts:** client-side proving time
+  may delay operations such as adding collateral or repaying debt when a
+  position nears the minimum ratio. Alternative mechanisms, such as performing
+  the operation from an ephemeral public account, record more information in
+  public on-chain state. Proposals describe any such mechanism, what it records
+  in public on-chain state, and how the trade-off is shown to the user, who
+  chooses the path. Timing and amounts of operations remain public and may still
+  be correlated.
 
 ## ✅ Technical Request
 
@@ -187,7 +184,10 @@ These are subject to changes as we progress with the RFP selection process.
 09. Errors name the violated constraint. Operations are simulated before
     submission, an included, fee-charged revert is reported as a failure, and
     the view stays consistent with chain state.
-10. Every requirement in this section has at least one corresponding test.
+10. For a liquidated position, show what was seized, the debt cleared, any
+    penalty, and any collateral returned or claimable, with the claim action
+    where one applies. Other users' positions and auction bidding are not shown.
+11. Every requirement in this section has at least one corresponding test.
     Automated UI tests cover opening, minting, repaying in full and closing, and
     recovery.
 

@@ -63,16 +63,16 @@ surveys liquidation mechanisms.
 
 A CDP protocol relies on liquidation to keep outstanding debt backed by
 collateral: when a position's collateral value falls below the required ratio,
-the collateral is seized and sold to cover the debt. Collateral auction systems
-of this kind are a standard component of CDP protocols in other ecosystems,
-including Sky/MakerDAO's Liquidation 2.0 Dutch auctions and Reflexer's discount
-auction houses on Ethereum, where the liquidation logic is typically coupled to
-a single host protocol. This RFP describes it as a separate program with a
-defined host interface, so that a CDP protocol such as the one described in
-[RFP-013](./RFP-013-reflexive-stablecoin-protocol.md), or another CDP design
-that implements the interface, can integrate with it without reimplementing the
-auction logic. Each independently deployed instance carries its own
-configuration, which requires its own assessment.
+the collateral is seized by the protocol and sold to cover the debt. Collateral
+auction systems of this kind are a standard component of CDP protocols in other
+ecosystems, including Sky/MakerDAO's Liquidation 2.0 Dutch auctions and
+Reflexer's discount auction houses on Ethereum, where the liquidation logic is
+typically coupled to a single host protocol. This RFP describes it as a separate
+program with a defined host interface, so that a CDP protocol such as the one
+described in [RFP-013](./RFP-013-reflexive-stablecoin-protocol.md), or another
+CDP design that implements the interface, can integrate with it without
+reimplementing the auction logic. Each independently deployed instance carries
+its own configuration, which requires its own assessment.
 
 ## 🎯 Desired Properties
 
@@ -95,10 +95,10 @@ configuration, which requires its own assessment.
 
 ## 🧩 Design Decisions and Technical Constraints
 
-- **Auction model:** a discount auction sells seized collateral, with the
-  discount increasing over time, partial lots allowed, and early termination
-  when the target is raised. Surplus and debt auction houses manage system-level
-  balances, as in RAI / GEB.
+- **Auction model:** the protocol uses a discount auction to sell seized
+  collateral, with the discount increasing over time, partial lots allowed, and
+  early termination when the target is raised. Surplus and debt auction houses
+  manage system-level balances, as in RAI / GEB.
 - **Public auction state:** all auction and liquidation state is public, by
   design: it enables permissionless liquidation, price feed integration and
   composability.
@@ -145,10 +145,7 @@ build against, and how a change to its interface would be absorbed.
    fallback when the primary is stale? If so, what is the fallback policy?
 4. Should the auction invariants (Technical Request item 05) be formally
    verified?
-5. Should the delivery include a liquidator bot built on the core module, as
-   reference software that third parties may fork and run? Liquidation remains
-   permissionless and does not depend on any particular bot operator.
-6. How is the security audit planned: several arrangements are acceptable
+5. How is the security audit planned: several arrangements are acceptable
    regarding audit of the LEZ program, such as auditor selection. This should be
    discussed during the selection process and catered for within the proposed
    roadmap.
@@ -159,8 +156,9 @@ These are subject to changes as we progress with the RFP selection process.
 
 01. Anyone can trigger liquidation of an undercollateralized position and
     receives an incentive (e.g. a percentage of the seized collateral).
-02. Seized collateral is sold in discount auctions with a configurable discount
-    schedule, partial-lot bids, and early termination at the target amount.
+02. Seized collateral is sold by the protocol in discount auctions with a
+    configurable discount schedule, partial-lot bids, and early termination at
+    the target amount.
 03. The debt auction (for shortfalls) and surplus auction (for excess
     stablecoin) are fully implemented against the instance's configured protocol
     token.
@@ -176,10 +174,11 @@ These are subject to changes as we progress with the RFP selection process.
     non-liquidation operations continue.
 07. Liquidation and bid transactions complete within one block, and many
     concurrent auctions run within compute limits.
-08. The mini-app lists undercollateralized positions with estimated liquidator
-    incentives, and active auctions with collateral type, amount, current
-    discount, raised amount against target and time remaining, with previews of
-    received collateral and cost when bidding.
+08. The mini-app is the liquidator and bidder interface. It lists
+    undercollateralized positions with estimated liquidator incentives, and
+    active auctions with collateral type, amount, current discount, raised
+    amount against target and time remaining, with previews of received
+    collateral and cost when bidding.
 09. The core module, CLI and mini-app support each operation (liquidate, bid,
     settle) directly from a public account or a private account. Where an
     operation cannot be performed directly from a private account, the
@@ -188,7 +187,11 @@ These are subject to changes as we progress with the RFP selection process.
 10. Every requirement in this section has at least one corresponding test.
 11. The program is security audited by an independent auditor, and the audit
     report is published with the code. How the audit is planned is open to
-    discussion (see Open Question 6).
+    discussion (see Open Question 5).
+12. A liquidator bot built on the core module monitors positions and triggers
+    liquidations automatically. It is reference software that third parties may
+    fork and run; liquidation remains permissionless and does not depend on any
+    particular bot operator.
 
 ### Standard Deliverables
 
@@ -223,12 +226,12 @@ reviewed in the last phase of the RFP selection process.
     integration journey, including an API reference.
 13. Documentation in repo for the CLI, covering the core operator/user journey.
 14. Figma designs or equivalent for all GUI artifacts.
-15. A privacy and anonymisation properties document covering: what on-chain
-    state and transaction data is visible to observers; what is not recorded in
-    public on-chain state when the private account path is used; trust
-    assumptions, specifying which guarantees are enforced by the on-chain
-    program and which depend on correct client behaviour; and what happens if a
-    user bypasses the expected interaction path.
+15. A privacy properties document covering: what on-chain state and transaction
+    data is visible to observers; what is not recorded in public on-chain state
+    when the private account path is used; trust assumptions, specifying which
+    guarantees are enforced by the on-chain program and which depend on correct
+    client behaviour; and what happens if a user bypasses the expected
+    interaction path.
 16. A design decision log in repo recording each major design decision and
     choice: the context, the options considered, the option chosen, and the
     rationale and trade-offs. The log is updated as decisions are made and is
