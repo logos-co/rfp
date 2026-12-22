@@ -2,7 +2,7 @@
 id: RFP-033
 title: Reflexive Stablecoin Position Management UI
 tier: M
-status: draft
+status: open
 category: Applications & Integrations
 dependencies:
   - id: RFP-013

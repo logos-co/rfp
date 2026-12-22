@@ -3,7 +3,7 @@ note: This metadata is for internal programme tracking only. It is not part of t
 id: RFP-014
 title: Liquidation & Auction Engine
 tier: L
-status: closed
+status: open
 category: Applications & Integrations
 dependencies:
   - id: RFP-013
