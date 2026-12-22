@@ -16,6 +16,10 @@ dependencies:
 
 # RFP-014 — Liquidation & Auction Engine
 
+> **Combined interest.** Teams expressing interest in both this RFP and
+> [RFP-033](./RFP-033-stablecoin-ui.md), the position management mini-app for
+> the reflexive stablecoin, will be prioritised.
+
 > **Note.** This document describes an outcome that may benefit the Logos
 > ecosystem. It is a proposal rather than an instruction. Its requirements
 > reflect the technical compatibility with the Logos technology stack and are
