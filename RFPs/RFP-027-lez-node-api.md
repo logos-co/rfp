@@ -116,6 +116,72 @@ The two LEZ modules differ as follows:
 | Where it runs | A server (in the cloud or at home), or a desktop, where it catches up at every start; not on mobile | Where the keys are: the user's device, including mobile, or a backend that needs a hot wallet                                                                                                                                                                                                                                                        |
 | Who calls it  | LEZ wallet modules, and services that read the chain: explorers, DeFi indexers, and the like        | Wallet UIs, and backends that need a hot wallet                                                                                                                                                                                                                                                                                                      |
 
+### How a caller reaches the node API
+
+This RFP defines the node API as a CDDL contract, and the delivery is a node
+module that implements it. It includes no client library written by hand: a
+client library is generated from the CDDL, and each caller includes one, whether
+the caller is another module or an application that hosts Logos Core
+([Assumption A9](#a9-the-api-defined-here-is-the-lez-node-modules-api)).
+
+```mermaid
+flowchart TB
+    CDDL["CDDL contract<br/>as defined in this RFP"]
+    subgraph callers["Callers"]
+        direction LR
+        subgraph M["Wallet module or other core module"]
+            C1["Client library"]
+        end
+        subgraph U["UI module"]
+            C2["Client library"]
+        end
+        subgraph X["Application outside a module,<br/>using the Logos SDK"]
+            C3["Client library"]
+        end
+    end
+    N["LEZ node module<br/>(implements CDDL, is the delivery of this RFP)"]
+    CDDL -->|generates| C1
+    CDDL -->|generates| C2
+    CDDL -->|generates| C3
+    C1 -->|node API| N
+    C2 -->|node API| N
+    C3 -->|node API| N
+```
+
+A client reaches the node module in the same runtime, or in another runtime
+through Logos Core peering.
+
+### Where the node module sits (illustration)
+
+```mermaid
+flowchart TB
+    subgraph callers["Callers"]
+        W["LEZ wallet module<br/>(RFP-028)"]
+        S["Services that read<br/>the chain"]
+    end
+    subgraph nm["LEZ node module (this RFP)"]
+        API["Node API<br/>zones, head and final reads,<br/>subscriptions, status, retention"]
+    end
+    subgraph below["Built on what exists today"]
+        LC["lez_core module<br/>(stays as it is)"]
+        LIB["LEZ node libraries"]
+    end
+    W -->|node API| API
+    S -->|node API| API
+    API --> LC
+    API --> LIB
+    LC --> CH(("LEZ network and<br/>Logos Blockchain"))
+    LIB --> CH
+```
+
+**Diagram assumption.** The diagram assumes the `lez_core` module stays as it
+ships today, and that the node module is a module of its own above it, which
+gives callers the API defined here and any abstraction it needs. This is an
+implementation detail, drawn only to show where the API sits. It is not one of
+the assumptions below, and nothing the requirements ask for depends on it: a node
+module built another way meets them equally
+([Assumption A9](#a9-the-api-defined-here-is-the-lez-node-modules-api)).
+
 ### Assumptions
 
 The requirements rest on the assumptions below about where the LEZ node is
@@ -353,14 +419,20 @@ moves out of the LEZ wallet module into the keystore module.
 ### Who uses it, and how it is deployed
 
 **Integrators.** The
-[integration guide](https://docs.logos.co/build-an-app/integrate-logos) names
-three kinds of integrator, and this API serves all three:
+[integration guide](https://docs.logos.co/build-an-app/integrate-logos) gives two
+ways to integrate Logos. They differ in how the application is built and run,
+not in what it can reach, and the node API is the same in both:
 
-- developers building applications as Logos modules, run in Basecamp or with
-  `logosctl`;
-- integrators adding LEZ to their own product or infrastructure, such as an
-  exchange, a custodian, or an existing application, by hosting Logos Core;
-- node operators offering access to their LEZ nodes as a service, paid or not.
+|                             | Built from Logos modules                                                                | Hosts Logos Core                                                                                                              |
+| --------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| What the application is     | One or more core modules, and a UI module for a graphical application                   | Its own code, such as an existing mobile wallet, a server backend, an exchange, or a custodian                                |
+| Where it runs               | In Basecamp (desktop, with mobile in progress) or headless with `logosctl` on a server  | In the application's own process, with the runtime and the modules it uses bundled inside it: neither Basecamp nor `logosctl` |
+| How it reaches the node API | Through a client library generated from the CDDL, included in the application's modules | Through a client library generated from the CDDL, called from the application's code through the Logos SDK                    |
+
+A third kind of integrator runs the node rather than calls it: node operators
+offering access to their LEZ nodes as a service, paid or not. They run the node
+module in a runtime, headless with `logosctl` on a server, or in Basecamp on a
+desktop.
 
 **Deployments.** A wallet module and the node it uses can be run:
 
@@ -371,6 +443,77 @@ three kinds of integrator, and this API serves all three:
   wallets and nodes, its users reaching them through its own interface;
 - by separate parties: the mobile wallet of company A using a LEZ node run by
   RPC provider B.
+
+Three examples, each drawn with the modules that run where. In each, the LEZ
+node module follows the Logos Blockchain through a Logos Blockchain node module
+next to it.
+
+**1. A user on a desktop: everything runs in Basecamp.**
+
+```mermaid
+flowchart LR
+    subgraph desktop["User's desktop"]
+        subgraph bc["Basecamp: one Logos Core runtime"]
+            UI["LEZ wallet UI module"] --> W["LEZ wallet module"]
+            W -->|"node API<br/>(this RFP's delivery)"| N["LEZ node module<br/>(this RFP's delivery)"]
+            N -->|finalised LEZ state| BN["Logos Blockchain<br/>node module"]
+        end
+    end
+    N <-->|p2p| P1(("Other LEZ nodes"))
+    BN <-->|p2p| P2(("Other Logos Blockchain nodes"))
+```
+
+**2. A user on a phone or a desktop: Basecamp with the LEZ wallet pairs with
+Basecamp on the user's own desktop, which runs the LEZ node.**
+
+```mermaid
+flowchart LR
+    subgraph phone["User's phone"]
+        subgraph bc1["Basecamp: Logos Core runtime"]
+            UI["LEZ wallet UI module"] --> W["LEZ wallet module"]
+        end
+    end
+    subgraph desktop["User's desktop"]
+        subgraph bc2["Basecamp: Logos Core runtime"]
+            N["LEZ node module<br/>(this RFP's delivery)"]
+            N -->|finalised LEZ state| BN["Logos Blockchain<br/>node module"]
+        end
+    end
+    W -->|"node API (this RFP's delivery),<br/>over Logos Core peering"| N
+    N <-->|p2p| P1(("Other LEZ nodes"))
+    BN <-->|p2p| P2(("Other Logos Blockchain nodes"))
+```
+
+**3. A wallet integrator: a mobile wallet that bundles the Logos Core runtime
+and the LEZ wallet module through the Logos SDK pairs with a LEZ node the
+integrator runs with `logosctl` in its infrastructure.**
+
+```mermaid
+flowchart LR
+    subgraph phone["User's phone"]
+        subgraph app["Integrator's mobile wallet (own code, own distribution)"]
+            UI["Wallet UI"]
+            subgraph sdk["Logos SDK"]
+                subgraph rt["Bundled Logos Core runtime"]
+                    W["LEZ wallet module"]
+                end
+            end
+            UI --> W
+        end
+    end
+    subgraph infra["Integrator's infrastructure"]
+        subgraph ctl["logosctl: Logos Core runtime"]
+            N["LEZ node module<br/>(this RFP's delivery)"]
+            N -->|finalised LEZ state| BN["Logos Blockchain<br/>node module"]
+        end
+    end
+    W -->|"node API (this RFP's delivery),<br/>over Logos Core peering"| N
+    N <-->|p2p| P1(("Other LEZ nodes"))
+    BN <-->|p2p| P2(("Other Logos Blockchain nodes"))
+```
+
+Hosting Logos Core is Planned in the integration guide, on development branches
+only.
 
 The API is the same in every case. What changes is who calls a node, how many
 callers it serves, and what its operator learns about them. A node therefore
