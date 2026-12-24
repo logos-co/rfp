@@ -985,6 +985,9 @@ What this RFP leaves for the LEZ and Logos Core maintainers to settle:
   filter saves.
 - **A `safe` status** ([open question](#open-safe-status)): whether to add one,
   and by what rule.
+- **An account subscription** ([open question](#open-account-subscription)):
+  whether to add one beside the block summary, given that it tells the node
+  which accounts a caller watches.
 - **How a module is started and configured**
   ([open question](#open-start-and-configure)): the pattern Logos Core sets for
   every module, which the proposal in
@@ -2858,12 +2861,20 @@ Pushing new blocks and events to a consumer instead of making it poll
   chain.
 - **Cardano**: chain sync resumes from intersection points, each a slot and a
   block hash.
+- **Ethereum**: `eth_subscribe` with `newHeads`, and `logs` with a filter. It has
+  no account-state subscription, so an application re-reads the accounts it
+  follows on each new head, as a consumer here would without the block summary.
+- **Solana**: `accountSubscribe`, which delivers an account's new state but
+  tells the node which accounts the caller watches, and `blockSubscribe` with a
+  `mentionsAccountOrProgram` filter, which filters on the node where the block
+  summary here leaves the filtering to the consumer.
 
 ```cddl
 lez_node.subscribe_to_finalized_blocks_request = {
     zone: lez_node.zone_id,
     subscription: lez_node.subscription_id,
     ? from: lez_node.resume_from,
+    ? summary: bool,
 }
 
 lez_node.subscribe_to_finalized_blocks_response = {
@@ -2877,6 +2888,19 @@ lez_node.subscribe_to_finalized_blocks_response = {
 lez_node.finalized_block_event = {
     subscription: lez_node.subscription_id,
     block: lez_node.block_ref,
+    ? summary: lez_node.block_summary,
+}
+
+; what a block's transactions did and touched, the same for every caller;
+; delivered only when the subscription asked for it with `summary`
+lez_node.block_summary = {
+    transactions: [* lez_node.transaction_outcome],
+    accounts: [* lez_node.account_id],
+}
+
+lez_node.transaction_outcome = {
+    hash: lez_node.hash,
+    applied: bool,
 }
 ```
 
@@ -2904,6 +2928,7 @@ lez_node.subscribe_to_head_request = {
     zone: lez_node.zone_id,
     subscription: lez_node.subscription_id,
     ? from: lez_node.resume_from,
+    ? summary: bool,
 }
 
 lez_node.subscribe_to_head_response = {
@@ -2921,13 +2946,17 @@ lez_node.head_block_event = {
 
 ; on a conflict the blocks that left the head come first, as LEZ's
 ; `ViewChange::Conflict` lists them, and the blocks replacing them then enter;
-; `blocks` is never empty
+; `blocks` is never empty; when the subscription asked for `summary`, an
+; entered block carries its summary, and `summaries` carries one for each
+; orphaned block, in the order of `blocks`
 lez_node.head_change = {
     kind: "entered",
     block: lez_node.block_ref,
+    ? summary: lez_node.block_summary,
 } / {
     kind: "orphaned",
     blocks: [* lez_node.block_ref],
+    ? summaries: [* lez_node.block_summary],
 }
 ```
 
@@ -3053,6 +3082,50 @@ optionally resuming from a position the consumer already processed.
     disconnection misses none. A resume position outside the node's event-filter
     history MUST be answered as data the node does not hold, as [#13](#f-13)
     defines for the query. **[New]**
+
+Tells a consumer what a block touched, so it reads only what it needs to.
+
+115. <a id="f-115"></a>The finalised block subscription ([#55](#f-55)) and the
+     head subscription ([#57](#f-57)) MUST, at the caller's request, deliver
+     with each block the hash of each of its transactions with whether its
+     action applied, and the identifiers of the public accounts its
+     transactions touched, the account that paid a fee among them. An account
+     is touched if a transaction acts on it or declares it, so the list can
+     include an account a reverted transaction left unchanged: it names the
+     accounts a consumer needs to re-read, and a consumer that re-reads one that
+     did not change loses nothing. A consumer that follows a few accounts or
+     awaits its own transaction then re-reads only the accounts the block
+     touched, and recognises its own transaction without a status query
+     ([#40](#f-40)) or a block read per block, instead of re-reading every
+     account and every awaited transaction on each block. For a block that
+     leaves the head, the summary MUST be delivered with it, since its effects
+     on those accounts no longer hold. The delivery MUST be the same for every
+     caller and MUST NOT take an account identifier or other value tied to the
+     caller, so it discloses nothing about the caller's accounts, as
+     [#34](#f-34) requires of the walk. Private accounts are out of it: the
+     walk ([#32](#f-32) to [#35](#f-35)) covers them. The node already stores
+     each transaction's outcome with its block, in the block's receipts
+     ([#42](#f-42))
+     ([`lez/common/src/block.rs:79-83`](https://github.com/logos-blockchain/logos-execution-zone/blob/dcbd318f0f2ef601fc93e67e0dabc49895d811ef/lez/common/src/block.rs#L79-L83)),
+     and the accounts each transaction declares, which it indexes from account
+     to transaction
+     ([`lez/storage/src/indexer/write_atomic.rs:196-221`](https://github.com/logos-blockchain/logos-execution-zone/blob/dcbd318f0f2ef601fc93e67e0dabc49895d811ef/lez/storage/src/indexer/write_atomic.rs#L196-L221)).
+     The subscriptions deliver neither, and the sequencer's head holds a block's
+     receipts and transactions when it reports the block as orphaned
+     ([`lez/chain_state/src/chain.rs:92-97`](https://github.com/logos-blockchain/logos-execution-zone/blob/dcbd318f0f2ef601fc93e67e0dabc49895d811ef/lez/chain_state/src/chain.rs#L92-L97)).
+     **[Ready, not exposed]**
+
+<a id="open-account-subscription"></a>**Open question: an account
+subscription.** The block summary leaves it to the consumer to filter, so the
+node learns nothing of the accounts a caller follows. A subscription that
+delivers the new state of named public accounts when they change, like Solana's
+`accountSubscribe`, would be simpler for a consumer, but it tells the node which
+accounts the caller watches. That costs nothing on the user's own node and
+leaks on a node another party runs, as in the paired-phone and remote
+deployments ([Who uses it, and how it is deployed](#who-uses-it-and-how-it-is-deployed)).
+Should it be added? If it is, its documentation MUST say so
+([#34](#f-34)), and the block summary ([#115](#f-115)) stays for the caller
+that must not tell the node which accounts it watches.
 
 ##### Pagination and account history
 
