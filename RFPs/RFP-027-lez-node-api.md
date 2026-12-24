@@ -3089,11 +3089,14 @@ Tells a consumer what a block touched, so it reads only what it needs to.
      head subscription ([#57](#f-57)) MUST, at the caller's request, deliver
      with each block the hash of each of its transactions with whether its
      action applied, and the identifiers of the public accounts its
-     transactions touched, the account that paid a fee among them. An account
-     is touched if a transaction acts on it or declares it, so the list can
-     include an account a reverted transaction left unchanged: it names the
-     accounts a consumer needs to re-read, and a consumer that re-reads one that
-     did not change loses nothing. A consumer that follows a few accounts or
+     transactions touched. An account is touched if a transaction acts on it or
+     declares it, the signers among them and so the account that paid a declared
+     fee, which must sign. The list can include an account a reverted
+     transaction left unchanged: it names the accounts a consumer needs to
+     re-read, and a consumer that re-reads one that did not change loses
+     nothing. A transaction paid from a reserve inside its proof has no public
+     payer to list, and a public account that a fee refund credits is listed
+     only if the transaction also declares it. A consumer that follows a few accounts or
      awaits its own transaction then re-reads only the accounts the block
      touched, and recognises its own transaction without a status query
      ([#40](#f-40)) or a block read per block, instead of re-reading every
